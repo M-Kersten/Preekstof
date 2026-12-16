@@ -294,6 +294,29 @@ def test_a_finished_recording_is_not_left_waiting_for_nothing(tmp_path, fake_whi
     assert fake_whisper == [{"start": 0.0, "duration": 600.0}]
 
 
+def test_a_run_over_a_part_carries_on_inside_that_part(tmp_path, fake_whisper):
+    """Only the sermon is being written out, and the laptop was closed five minutes in."""
+    work = tmp_path / "work"
+    work.mkdir()
+    transcription.save_partial(work, 283.0, [transcription.Word(1.0, 1.5, "Genade")], [], 1500.0)
+    FakePipeline.produced = [FakeSegment(0.0, 5.0, "verder", [FakeWord(0.0, 5.0, "verder")])]
+    result = transcription.transcribe(tmp_path / "in.mp4", work, duration=2100.0, start=1500.0)
+    assert fake_whisper == [{"start": 1783.0, "duration": 1817.0}]
+    assert " ".join(s.text for s in result.segments).startswith("Genade")
+
+
+def test_a_run_over_another_part_starts_at_its_own_beginning(tmp_path, fake_whisper):
+    """Half the whole service was heard, and then somebody pointed out the sermon instead.
+    Carrying on from second 283 would put the welcome under the sermon's first minutes."""
+    work = tmp_path / "work"
+    work.mkdir()
+    transcription.save_partial(work, 283.0, [transcription.Word(1.0, 1.5, "Welkom")], [])
+    FakePipeline.produced = [FakeSegment(0.0, 5.0, "Gemeente", [FakeWord(0.0, 5.0, "Gemeente")])]
+    result = transcription.transcribe(tmp_path / "in.mp4", work, duration=2100.0, start=1500.0)
+    assert fake_whisper == [{"start": 1500.0, "duration": 2100.0}]
+    assert [s.text for s in result.segments] == ["Gemeente"]
+
+
 def test_what_the_church_told_us_about_the_sermon_is_part_of_the_cache(tmp_path):
     """Fill in the sermon title and the answers from before it were given for another question."""
     window = build_windows(talk(40))[0]

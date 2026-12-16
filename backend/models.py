@@ -487,6 +487,12 @@ class Service(BaseModel):
     # True: the recording is only the sermon. False: a whole service. None: nobody said, and
     # it follows from the recording (structure.alone).
     sermonOnly: bool | None = None
+    # The part of the recording to write out, when somebody pointed out where the sermon
+    # sits. None is all of it. Writing out is the long wait, and nothing outside the sermon
+    # becomes a clip.
+    part: TimeRange | None = None
+    # The part the text on disk covers. It trails `part`, which is what the next run takes.
+    heard: TimeRange | None = None
     sermonTitle: str = ""  # what the preaching was about, when the church knows it beforehand
     series: str = ""  # the series it belongs to, if there is one
     preacher: str = ""  # who spoke, as the church wrote it on its own page

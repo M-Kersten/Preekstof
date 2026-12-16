@@ -63,6 +63,16 @@ export default function ServiceTimeline({ service, time, playing, onPick }: Prop
             {i + 1}
           </button>
         ))}
+        {/* Only the sermon was written out: the rest of the recording is there to play, but
+            there is no text under it to read or cut from. */}
+        {service.heard && service.heard.start > 0 && (
+          <span className="unheard" style={{ left: 0, width: `${(service.heard.start / duration) * 100}%` }}
+                title={`Niet uitgeschreven · tot ${clock(service.heard.start)}`} />
+        )}
+        {service.heard && service.heard.end < duration && (
+          <span className="unheard" style={{ left: `${(service.heard.end / duration) * 100}%`, right: 0 }}
+                title={`Niet uitgeschreven · vanaf ${clock(service.heard.end)}`} />
+        )}
         <span className="head" style={{ left: `${(time / duration) * 100}%` }} />
       </div>
       <div className="ticks">

@@ -678,7 +678,8 @@ a sermon of half an hour lost a third of itself that way. So `structure.alone()`
 whether there is a service around the sermon at all. The checkbox **Deze opname is alleen de
 preek** on the service (`Service.sermonOnly`, `PUT /services/{id}/sermon-only`) settles it when
 somebody has touched it; untouched, a recording shorter than three quarters of an hour
-(`ALONE_UNDER`) counts as a sermon alone. Then `structure.blocks()` is one block from the first
+(`ALONE_UNDER`) counts as a sermon alone, and so does a text that covers only the part somebody
+pointed out (see [Only the sermon written out](#only-the-sermon-written-out)). Then `structure.blocks()` is one block from the first
 word to the last, nothing is set aside, and the model is told the recording is the sermon and
 nothing else. A new recording under the same service starts untouched again.
 
@@ -796,13 +797,49 @@ at why. `--compare` marks every number as better or worse than the baseline, cos
 change that buys a point of precision for triple the money is visible as that. Write down the
 baseline before touching a prompt.
 
+### Only the sermon written out
+
+Writing out is the longest wait of a Sunday, and it is spent mostly on singing and notices. A
+volunteer worked around it by cutting the sermon loose in another program first, which showed
+both that it helps and that it should not take another program.
+
+**Alleen de preek uitschrijven**, on the card of a service, has a player of its own (the one
+under **De dienst** only exists once there is a text), buttons to jump through the recording, and
+**Preek begint hier** and **Preek eindigt hier**, which take the second the player is on. The
+part is kept on the service (`Service.part`, `PUT /services/{id}/part`); nothing is cut and the
+recording stays as it came in. A part under a minute is refused, and one that covers the whole
+recording is no part.
+
+`POST /services/{id}/transcribe` then hands only those seconds to `transcription.transcribe`,
+which already knew how to listen to a stretch of a recording because clips are written out that
+way. The text comes back counted from the start of the part, and `transcription.moved` puts it
+back in the seconds of the recording before it is saved, words included, so the player, the
+timeline and the cutting of clips never learn there was a part. `Service.heard` records which
+part the text on disk covers; it trails `Service.part`, which is what the next run takes. The
+timeline hatches what was not written out. Room on the disk, the measured speed of the computer
+and the line in the journal all count the part, not the recording.
+
+A text of only the sermon is read as the sermon alone (see [Reading the shape of a
+service](#reading-the-shape-of-a-service)) unless somebody says otherwise.
+Half a run is tied to where it began: `partial.json` carries its `start`, and a run over another
+part starts over rather than carry on from seconds that mean something else.
+
+By default nothing waits: a recording that comes in is written out whole, as before. Whoever
+ticks **Eerst aanwijzen waar de preek zit** on the start screen has the chain stand still once
+the recording is in, until the sermon is pointed out and **Uitschrijven** is clicked. The choice
+is kept in the browser (`preekstof.pointFirst`). Fetching only the sermon from Kerkdienstgemist,
+and proposing the part from a quick first listen, are both left for later.
+
+**Stoppen** now also ends what would have followed by itself. Stopping the writing out put the
+service back at the step where the chain starts the writing out, so it began again at once.
+
 ### Discovery data
 
 Services live in `services/<id>/` (ignored by git) next to the clip projects:
 
 ```text
 services/service-954de789/
-  service.json      title, status, candidates[], clips[]
+  service.json      title, status, candidates[], clips[], part and heard when only the sermon is written out
   source.mp4        the full recording, never modified
   transcript.json   {"segments": [{"start", "end", "text"}, ...]}
   work/audio.wav
@@ -1043,6 +1080,7 @@ POST /services/{id}/link            fetch the recording from a link (body: {"url
 GET  /kerkdienstgemist/stations/{id}  a church's recent services, ready to pick from (?page=2 for the next ten, older; the answer says page, more and total)
 POST /services/{id}/transcribe      background transcription (status: transcribing -> transcribed)
 PUT  /services/{id}/sermon-only     say whether the recording is the sermon and nothing else (body: {"sermonOnly"})
+PUT  /services/{id}/part            where the sermon sits, so only that is written out (body: {"part": {"start", "end"}}, or null for all of it)
 POST /services/{id}/analyze         background LLM analysis (status: analyzing -> ready)
 GET  /services/{id}                 service + transcript + running job progress
 GET  /services/{id}/status          small payload for polling (status, job, counts)
@@ -1094,6 +1132,7 @@ frontend/src/
   components/ClipSuggestions.tsx  ranked candidate list: preview, select, adjust boundaries
   components/ServiceTranscript.tsx  the whole service to read, search and cut from
   components/ServiceTimeline.tsx    the shape of the service with the fragments on it
+  components/SermonPart.tsx         pointing out where the sermon sits, so only that is written out
   transcriptSearch.ts          hits, highlighting and what a run of sentences covers
   components/BrandPanel.tsx    brand switch, church details and the end-screen editor
   components/MusicPanel.tsx    background music under the clip

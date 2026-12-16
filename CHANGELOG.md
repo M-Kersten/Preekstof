@@ -3,6 +3,29 @@
 Per versie, in gewone taal. Welke versie jij draait staat onderin het paneel dat opengaat
 als je in de balk op **Alles gereed** klikt.
 
+## 0.16.0 — pilot
+
+**Alleen de preek uitschrijven.** Uitschrijven is het langste wachten, en het meeste daarvan gaat
+naar zang en mededelingen waar toch geen clip uit komt. Je kunt nu aanwijzen waar de preek zit.
+Op de kaart van de dienst staat **Alleen de preek uitschrijven**: zoek in de speler het begin
+van de preek, klik op **Preek begint hier**, en doe hetzelfde voor het einde. De computer
+luistert dan alleen naar dat deel. Een preek van een half uur uit een dienst van anderhalf uur
+is in een derde van de tijd uitgeschreven.
+
+Je hoeft de preek er dus niet meer zelf uit te knippen in een ander programma. De opname blijft
+heel, en de clips worden nog steeds uit de opname zelf gesneden.
+
+Normaal begint het uitschrijven vanzelf zodra de opname binnen is. Wil je eerst de preek
+aanwijzen, vink dan op het startscherm **Eerst aanwijzen waar de preek zit** aan. De app wacht
+dan op jou en onthoudt dat voor de volgende zondag. Is het uitschrijven al begonnen, klik dan op
+**Stoppen**, wijs de preek aan en klik op **Uitschrijven**.
+
+In de balk van de dienst is grijs gestreept wat niet is uitgeschreven. Wil je toch de hele
+dienst, klik dan op **Toch de hele opname** en schrijf opnieuw uit.
+
+**Stoppen blijft gestopt.** Stopte je het uitschrijven direct na het binnenhalen van een opname,
+dan begon het meteen opnieuw.
+
 ## 0.15.2 — pilot
 
 **Een clip met een hook klinkt nu ook op YouTube goed.** Na het uploaden klonk de eerste seconde

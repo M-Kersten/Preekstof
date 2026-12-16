@@ -690,6 +690,7 @@ def extract_audio(source: Path, wav_path: Path, should_stop: Callable[[], None] 
 
 PARTIAL_FILE = "partial.json"
 SAVE_EVERY = 30.0  # seconds of audio between saves of the work in progress
+SAME_START = 0.05  # two runs began at the same place when their starts are this close
 
 
 @dataclass
@@ -701,13 +702,21 @@ class Word:
     word: str
 
 
-def load_partial(work_dir: Path) -> tuple[float, list[Word], list[Segment]]:
-    """Where an interrupted run got to: (seconds done, words, whole-sentence fallback)."""
+def load_partial(work_dir: Path, start: float = 0.0) -> tuple[float, list[Word], list[Segment]]:
+    """Where an interrupted run got to: (seconds done, words, whole-sentence fallback).
+
+    `start` is where in the recording this run begins. Half a run that began somewhere else
+    counts its seconds from another place, so it is no use to this one: carrying on from it
+    would put the first sentences of a sermon on top of the welcome. A file from before the
+    start was written down began at nought.
+    """
     path = work_dir / PARTIAL_FILE
     if not path.is_file():
         return 0.0, [], []
     try:
         saved = json.loads(path.read_text(encoding="utf-8"))
+        if abs(float(saved.get("start", 0.0)) - start) > SAME_START:
+            return 0.0, [], []
         return (float(saved["upTo"]),
                 [Word(**w) for w in saved["words"]],
                 [Segment(**s) for s in saved["segments"]])
@@ -715,8 +724,10 @@ def load_partial(work_dir: Path) -> tuple[float, list[Word], list[Segment]]:
         return 0.0, [], []
 
 
-def save_partial(work_dir: Path, up_to: float, words: list[Word], segments: list[Segment]) -> None:
+def save_partial(work_dir: Path, up_to: float, words: list[Word], segments: list[Segment],
+                 start: float = 0.0) -> None:
     write_atomic(work_dir / PARTIAL_FILE, json.dumps({
+        "start": round(start, 2),
         "upTo": round(up_to, 2),
         "words": [asdict(w) for w in words],
         "segments": [s.model_dump() for s in segments],
@@ -744,7 +755,7 @@ def transcribe(source: Path, work_dir: Path, on_progress: Callable[[float, str],
     report = on_progress or (lambda _f, _p: None)
     how = how or writing()
     work_dir.mkdir(parents=True, exist_ok=True)
-    done_to, words, fallback = load_partial(work_dir)
+    done_to, words, fallback = load_partial(work_dir, start)
     if duration and done_to >= duration - 1.0:
         done_to, words, fallback = 0.0, [], []  # nothing left to do; start over rather than stall
 
@@ -806,11 +817,11 @@ def transcribe(source: Path, work_dir: Path, on_progress: Callable[[float, str],
             words.extend(Word(round(done_to + w.start, 2), round(done_to + w.end, 2), w.word)
                          for w in (seg.words or []))
             if at - saved_at >= SAVE_EVERY:
-                save_partial(work_dir, at, words, fallback)
+                save_partial(work_dir, at, words, fallback, start)
                 saved_at = at
     except BaseException:
         # Interrupted or stopped: keep what has been heard so far for the next attempt.
-        save_partial(work_dir, saved_at, words, fallback)
+        save_partial(work_dir, saved_at, words, fallback, start)
         raise
 
     segments = chunk_words(words) if words else fallback
@@ -821,6 +832,25 @@ def transcribe(source: Path, work_dir: Path, on_progress: Callable[[float, str],
         seg.text = apply_corrections(seg.text, corrections)
     (work_dir / PARTIAL_FILE).unlink(missing_ok=True)
     return Transcript(language=LANGUAGE, segments=[s for s in segments if s.text])
+
+
+def moved(transcript: Transcript, by: float) -> Transcript:
+    """The same text with every time `by` seconds later.
+
+    A part of a recording comes back counted from its own first second, which is right for
+    a clip. A service that had only its sermon written out is still looked at, played and
+    cut in the seconds of the whole recording, so its text goes back to those.
+    """
+    if not by:
+        return transcript
+    return Transcript(language=transcript.language, segments=[
+        seg.model_copy(update={
+            "start": round(seg.start + by, 2), "end": round(seg.end + by, 2),
+            "words": [w.model_copy(update={"start": round(w.start + by, 2), "end": round(w.end + by, 2)})
+                      for w in seg.words],
+        })
+        for seg in transcript.segments
+    ])
 
 
 def plain(word) -> str:

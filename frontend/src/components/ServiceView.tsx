@@ -1,12 +1,13 @@
 import { useEffect, useRef, useState } from 'react'
 import { ApiError, serviceApi, type ClipCandidate, type Service, type ServiceSummary } from '../api'
 import { useChurch } from '../church'
-import { heldForNow, holdForNow, letGo } from '../remember'
+import { heldForNow, holdForNow, letGo, remember, remembered } from '../remember'
 import { formatTime } from '../subtitleLayout'
 import type { Version } from '../versions'
 import ClipSuggestions from './ClipSuggestions'
 import MadeClips from './MadeClips'
 import Section from './Section'
+import SermonPart from './SermonPart'
 import ServiceTimeline from './ServiceTimeline'
 import ServiceTranscript from './ServiceTranscript'
 import StationServices from './StationServices'
@@ -15,6 +16,7 @@ import Still from './Still'
 import Steps from './Steps'
 
 const STORAGE_KEY = 'service'
+const POINT_FIRST = 'pointFirst' // wait for the sermon to be pointed out before writing out
 const BUSY = new Set(['fetching', 'transcribing', 'analyzing', 'processing'])
 const LISTEN = 3 // seconds heard before an end or after a start when a boundary is checked
 const STEPS = ['Opname binnenhalen', 'Uitschrijven', 'Momenten zoeken', 'Fragmenten kiezen', 'Clips maken']
@@ -125,6 +127,19 @@ export default function ServiceView({ onOpenClip }: Props) {
   const [error, setError] = useState<string | null>(null)
   const [saving, setSaving] = useState(false)
   const autoChain = useRef(false)
+  // Somebody who points out the sermon first has less written out, and waits less. Kept
+  // between Sundays: whoever wants it this week wants it next week.
+  const [pointFirst, setPointFirst] = useState(() => remembered(POINT_FIRST) === '1')
+  // The same choice where the chain can read it, and whether the chain is standing still for
+  // it. Once it waits it keeps waiting: unticking the box is about next Sunday, and should
+  // not set this recording off under somebody's hands.
+  const waitFirst = useRef(pointFirst)
+  const holding = useRef(false)
+  const choosePointFirst = (on: boolean) => {
+    setPointFirst(on)
+    waitFirst.current = on
+    remember(POINT_FIRST, on ? '1' : '0')
+  }
   const dirty = useRef(false)
   // One player for the whole page: reading the transcript and listening to a fragment are
   // the same seat, and two <video> elements on one recording is one too many.
@@ -192,7 +207,11 @@ export default function ServiceView({ onOpenClip }: Props) {
       return () => clearInterval(handle)
     }
     if (autoChain.current && service.status === 'uploaded') {
-      serviceApi.transcribe(service.id).then(setService).catch(fail)
+      // Asked to point out the sermon first: the chain waits at this step and picks up
+      // again when Uitschrijven is clicked.
+      if (holding.current) return
+      if (waitFirst.current) holding.current = true
+      else serviceApi.transcribe(service.id).then(setService).catch(fail)
     } else if (autoChain.current && service.status === 'transcribed') {
       autoChain.current = false
       serviceApi.analyze(service.id).then(setService).catch(fail)
@@ -297,6 +316,7 @@ export default function ServiceView({ onOpenClip }: Props) {
     try {
       const s = service && !service.sourceVideo ? service : await serviceApi.create()
       autoChain.current = true
+      holding.current = false
       adopt(await serviceApi.upload(s.id, file, setUploading))
     } catch (e) {
       fail(e)
@@ -312,6 +332,7 @@ export default function ServiceView({ onOpenClip }: Props) {
     try {
       const s = service && !service.sourceVideo ? service : await serviceApi.create()
       autoChain.current = true
+      holding.current = false
       adopt(await serviceApi.link(s.id, url.trim()))
       setLink('')
     } catch (e) {
@@ -339,6 +360,7 @@ export default function ServiceView({ onOpenClip }: Props) {
     setError(null)
     setLink('')
     autoChain.current = false
+    holding.current = false
     dirty.current = false
     letGo(STORAGE_KEY)
   }
@@ -367,6 +389,16 @@ export default function ServiceView({ onOpenClip }: Props) {
     if (!service) return
     setError(null)
     action(service.id).then(setService).catch(fail)
+  }
+
+  /**
+   * Stop what is running, and with it whatever was going to follow by itself. Stopping the
+   * writing out put the service back at "opname ontvangen", which is exactly where the chain
+   * starts the writing out: it began again at once, and Stoppen looked broken.
+   */
+  const stop = () => {
+    autoChain.current = false
+    run(serviceApi.stop)
   }
 
   // Candidate edits (selection, boundaries) are saved with a short debounce.
@@ -427,6 +459,9 @@ export default function ServiceView({ onOpenClip }: Props) {
   // While a recording is being fetched there is nothing to choose; the card below says what
   // is happening. Once one is in, the drop zone stays as the way to start over.
   const showSource = hasVideo || !busy
+  const waitsForPart = Boolean(service && hasVideo && service.status === 'uploaded' && !service.transcript && pointFirst)
+  // Why the switch below is on without anybody touching it.
+  const partial = service ? (service.transcript ? service.heard : service.part) !== null : false
 
   return (
     <div>
@@ -505,7 +540,11 @@ export default function ServiceView({ onOpenClip }: Props) {
             ) : (
               <>
                 <strong>Sleep hier de opname van de hele dienst, of klik om een bestand te kiezen</strong>
-                <span className="hint">Daarna loopt het vanzelf door: uitschrijven, en dan zoeken naar bruikbare momenten.</span>
+                <span className="hint">
+                  {pointFirst
+                    ? 'Daarna wijs je aan waar de preek zit, en loopt het vanzelf door: uitschrijven, en dan zoeken naar bruikbare momenten.'
+                    : 'Daarna loopt het vanzelf door: uitschrijven, en dan zoeken naar bruikbare momenten.'}
+                </span>
               </>
             )}
           </label>
@@ -520,6 +559,20 @@ export default function ServiceView({ onOpenClip }: Props) {
             </button>
           )}
         </div>
+      )}
+
+      {showSource && !hasVideo && uploading === null && (
+        <label className="choice point-first">
+          <input type="checkbox" checked={pointFirst} onChange={(e) => choosePointFirst(e.target.checked)} />
+          <span>
+            <strong>Eerst aanwijzen waar de preek zit</strong>
+            <span className="meta">
+              {' '}· de computer wacht dan met uitschrijven tot je het begin en het einde van de preek hebt aangeklikt,
+              en luistert alleen naar dat deel. Bij een dienst van anderhalf uur met een preek van een half uur is het
+              uitschrijven in een derde van de tijd klaar.
+            </span>
+          </span>
+        </label>
       )}
 
       {showSource && !hasVideo && uploading === null && (
@@ -549,7 +602,13 @@ export default function ServiceView({ onOpenClip }: Props) {
             </header>
             {/* Without a recording the failure is the link's, and its own message says more
                 than the general "try the last step again" would. */}
-            {(hasVideo || service.status !== 'error') && <p className="say">{STATUS_TEXT[service.status]}</p>}
+            {(hasVideo || service.status !== 'error') && (
+              <p className="say">
+                {waitsForPart
+                  ? 'De opname is binnen. Wijs hieronder aan waar de preek zit en klik dan op Uitschrijven.'
+                  : STATUS_TEXT[service.status]}
+              </p>
+            )}
             {service.status === 'error' && (
               <div className="error" style={{ marginTop: '0.8rem', marginBottom: 0 }}>
                 {service.error}
@@ -571,7 +630,7 @@ export default function ServiceView({ onOpenClip }: Props) {
                       className="bare small"
                       style={{ marginLeft: '0.6rem' }}
                       disabled={stopping}
-                      onClick={() => run(serviceApi.stop)}
+                      onClick={stop}
                     >
                       {stopping ? 'Stoppen…' : 'Stoppen'}
                     </button>
@@ -614,6 +673,17 @@ export default function ServiceView({ onOpenClip }: Props) {
                 </span>
               </label>
             )}
+            {!busy && hasVideo && (
+              <SermonPart
+                key={service.id}
+                service={service}
+                startOpen={!service.transcript && (pointFirst || service.part !== null)}
+                wait={pointFirst}
+                onWait={choosePointFirst}
+                onChange={setService}
+                onError={fail}
+              />
+            )}
             {/* Somebody who cut the sermon out beforehand gives the app no welcome, singing or
                 notices to recognise. Looking for them anyway took the opening and the close
                 of the sermon for the welcome and the blessing, and left those out. */}
@@ -628,7 +698,9 @@ export default function ServiceView({ onOpenClip }: Props) {
                   <strong>Deze opname is alleen de preek</strong>
                   <span className="meta">
                     {' '}· er wordt dan niet gezocht naar welkom, zang en mededelingen: alles telt als preek.
-                    {service.sermonOnly === null && service.sermonAlone && ' Staat aan omdat de opname korter is dan drie kwartier.'}
+                    {service.sermonOnly === null && service.sermonAlone && (partial
+                      ? ' Staat aan omdat alleen de preek wordt uitgeschreven.'
+                      : ' Staat aan omdat de opname korter is dan drie kwartier.')}
                     {service.candidates.length > 0 && ' Zoek daarna opnieuw om het te laten meetellen.'}
                   </span>
                 </span>
@@ -658,6 +730,12 @@ export default function ServiceView({ onOpenClip }: Props) {
                 : undefined}
             >
               <ServiceTimeline service={service} time={time} playing={playing} onPick={jump} />
+              {service.heard && (
+                <p className="meta heard-note">
+                  Alleen de preek is uitgeschreven, van {formatTime(service.heard.start)} tot {formatTime(service.heard.end)}.
+                  De rest van de opname is grijs in de balk.
+                </p>
+              )}
 
               <div className="player">
                 <video
@@ -733,7 +811,7 @@ export default function ServiceView({ onOpenClip }: Props) {
                         className="bare small"
                         style={{ marginLeft: '0.6rem' }}
                         disabled={stopping}
-                        onClick={() => run(serviceApi.stop)}
+                        onClick={stop}
                       >
                         {stopping ? 'Stoppen…' : 'Stoppen'}
                       </button>

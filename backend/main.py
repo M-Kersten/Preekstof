@@ -30,7 +30,7 @@ certificates.make_sure()
 from . import brands, clips, diagnose, discovery, fetch, fonts, formats, health, hooks, house, lifecycle, look, journal, kerkdienstgemist, music, outro, polish, posts, renderer, room, selftest, settings, setup, speed, storage, structure, tracking, transcription, updates, version, wordlearn
 from .jobs import Cancelled, Estimator, Job, JobManager
 from .models import (DATA_DIR, OWN_TEMPLATES, ROOT, SERVICES_DIR, TEMPLATES_DIR, ChurchInfo, ClipCandidate, ClipOrigin, CropWindow, Enhance, Hook, MusicSettings, ProcessedClip, Project, ShareSettings, Watermark,
-                     ProjectDetail, Service, ServiceDetail, Style, Track, Transcript, load_church_info, load_project,
+                     ProjectDetail, Service, ServiceDetail, Style, TimeRange, Track, Transcript, load_church_info, load_project,
                      load_service, load_service_transcript, load_transcript, new_project, new_service, project_dir,
                      recover_services, save_project, save_service, save_service_transcript, save_transcript, service_dir)
 from .subtitles import write_ass
@@ -1096,7 +1096,45 @@ def get_service(service_id: str) -> Service:
 
 def sermon_alone(service: Service) -> bool:
     """Whether this recording is read as the sermon on its own (structure.alone)."""
-    return structure.alone(service.sermonOnly, service.sourceInfo.duration if service.sourceInfo else None)
+    # What the text covers once there is one, and until then what it is going to cover, so
+    # the switch on screen does not flip the moment the writing out is done.
+    covers = service.heard if service.transcript else part_to_hear(service)
+    return structure.alone(service.sermonOnly, service.sourceInfo.duration if service.sourceInfo else None,
+                           part_heard=covers is not None)
+
+
+# A part shorter than this is somebody's two clicks landing on the same spot, not a sermon.
+SHORTEST_PART = 60.0
+WHOLE_WITHIN = 1.0  # a part that begins and ends this close to the edges is the whole recording
+
+
+def part_within(start: float, end: float, total: float) -> TimeRange | None:
+    """The part between two times as it fits in a recording of `total` seconds.
+
+    None is the whole recording. Raises ValueError, in words for the screen, when what is
+    left is no part at all.
+    """
+    start, end = max(0.0, min(start, total)), max(0.0, min(end, total))
+    if end - start < SHORTEST_PART:
+        raise ValueError("Het deel dat je aanwijst is korter dan een minuut. Zet het begin en "
+                         "het einde verder uit elkaar.")
+    if start <= WHOLE_WITHIN and end >= total - WHOLE_WITHIN:
+        return None
+    return TimeRange(start=round(start, 2), end=round(end, 2))
+
+
+def part_to_hear(service: Service) -> TimeRange | None:
+    """The part of this recording the next run writes out, or None for all of it.
+
+    Checked again against the recording rather than trusted: the part was chosen on one
+    recording, and one that no longer fits says nothing.
+    """
+    if service.part is None or not service.sourceInfo:
+        return None
+    try:
+        return part_within(service.part.start, service.part.end, service.sourceInfo.duration)
+    except ValueError:
+        return None
 
 
 def service_detail(service: Service) -> ServiceDetail:
@@ -1261,6 +1299,7 @@ def adopt_recording(service: Service, target: Path, title: str,
             old.unlink(missing_ok=True)
     service.poster = poster.name if poster else None
     service.sermonOnly = None  # a choice about the last recording says nothing about this one
+    service.part = service.heard = None  # and neither does where its sermon sat
     service.transcript = None
     service.candidates = []
     set_status(service, "uploaded")
@@ -1377,10 +1416,15 @@ def transcribe_service(service_id: str):
     service = get_service(service_id)
     if not service.sourceVideo or not service.sourceInfo:
         raise HTTPException(400, "Upload eerst een video")
+    # Only the sermon, when somebody pointed it out. Fixed here, before the work starts, so
+    # the run and the note of what it covered are about the same seconds.
+    part = part_to_hear(service)
+    begin = part.start if part else 0.0
+    length = (part.end - part.start) if part else service.sourceInfo.duration
     # Before the first byte, not at eighty percent: a run that fills the disk costs the
     # work done so far and leaves nothing free to clean up with.
     try:
-        room.check(room.for_transcribing(service.sourceInfo.duration), "Uitschrijven")
+        room.check(room.for_transcribing(length), "Uitschrijven")
     except room.NotEnoughRoom as exc:
         raise HTTPException(507, str(exc)) from exc
 
@@ -1405,18 +1449,22 @@ def transcribe_service(service_id: str):
         began = time.monotonic()
         transcript = transcription.transcribe(
             service_dir(service.id) / service.sourceVideo, service_dir(service.id) / "work",
-            on_progress=on_progress, duration=service.sourceInfo.duration, should_stop=job.check,
-            how=how,
+            on_progress=on_progress, duration=length, should_stop=job.check,
+            start=begin, how=how,
         )
         # What this really took on this machine, so the readiness panel can stop guessing.
         # A run that resumed after a closed laptop counts the whole recording against the
         # time it took this once; the median over several services washes that out.
         took = time.monotonic() - began
-        speed.remember(service.sourceInfo.duration, took, transcription.engine(), how.model)
-        journal.note("uitschrijven", service=service.id, audio=service.sourceInfo.duration,
+        speed.remember(length, took, transcription.engine(), how.model)
+        journal.note("uitschrijven", service=service.id, audio=length,
+                     recording=service.sourceInfo.duration,
                      seconds=took, engine=transcription.engine(), model=how.model,
                      accurate=service.accurate)
-        save_service_transcript(service, transcript)
+        # The text came back counted from the start of the part. Everything after this, the
+        # player, the timeline and the cutting, works in the seconds of the recording.
+        service.heard = part
+        save_service_transcript(service, transcription.moved(transcript, begin))
         if transcription.DEVICE_NOTE:
             # The card was asked for and could not be used. Saying so here is the difference
             # between "this is slow today" and "something is broken".
@@ -1450,6 +1498,29 @@ def set_sermon_only(service_id: str, sermonOnly: bool = Body(embed=True)):
     next search; what was found before stays until then."""
     service = get_service(service_id)
     service.sermonOnly = sermonOnly
+    save_service(service)
+    return service_detail(service)
+
+
+@app.put("/services/{service_id}/part", response_model=ServiceDetail)
+def set_part(service_id: str, part: TimeRange | None = Body(default=None, embed=True)):
+    """Point out where the sermon sits, so only that is written out. No part is all of it.
+
+    Takes effect at the next run of writing out; the text that is there stays until then.
+    """
+    service = get_service(service_id)
+    if not service.sourceVideo or not service.sourceInfo:
+        raise HTTPException(400, "Upload eerst een video")
+    if jobs.is_running(service.id):
+        # The run that is busy saves the service when it ends, and would put the old part back.
+        raise HTTPException(409, "De dienst wordt nog verwerkt, wacht even")
+    if part is None:
+        service.part = None
+    else:
+        try:
+            service.part = part_within(part.start, part.end, service.sourceInfo.duration)
+        except ValueError as exc:
+            raise HTTPException(400, str(exc)) from exc
     save_service(service)
     return service_detail(service)
 

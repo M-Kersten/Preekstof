@@ -690,6 +690,10 @@ export interface Service {
   sermonOnly: boolean | null
   /** How it is read right now: what was said, and otherwise what its length suggests. */
   sermonAlone: boolean
+  /** The part of the recording the next run writes out; null is all of it. */
+  part: TimeRange | null
+  /** The part the text that is there covers; null is all of it. */
+  heard: TimeRange | null
   /** What the preaching is about, when the church knows beforehand. */
   sermonTitle: string
   series: string
@@ -741,6 +745,9 @@ export const serviceApi = {
   /** Only the sermon, or a whole service with singing and notices around it. */
   setSermonOnly: (id: string, sermonOnly: boolean) =>
     request<Service>(`/services/${id}/sermon-only`, json('PUT', { sermonOnly })),
+  /** Where the sermon sits, so only that is written out. Null is the whole recording. */
+  setPart: (id: string, part: TimeRange | null) =>
+    request<Service>(`/services/${id}/part`, json('PUT', { part })),
   analyze: (id: string) => request<Service>(`/services/${id}/analyze`, { method: 'POST' }),
   saveCandidates: (id: string, candidates: ClipCandidate[]) =>
     request<ClipCandidate[]>(`/services/${id}/candidates`, json('PUT', candidates)),

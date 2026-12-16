@@ -203,6 +203,35 @@ export interface Delivery {
   share: ShareSettings
 }
 
+/** A moment of the clip that would make a good cover. */
+export interface CoverOption {
+  /** Seconds into the clip. */
+  at: number
+  /** How it stands next to the best moment of this clip, 0 to 1. */
+  score: number
+  /** Whether a face was found in the frame at that moment. */
+  face: boolean
+}
+
+export interface CoverChosen {
+  at: number
+  madeAt: string | null
+  /** Made before the frame, the logo or the colour of the clip changed. */
+  stale: boolean
+  shapes: { key: ShapeKey; ratio: string; name: string; width: number; height: number }[]
+}
+
+export interface CoverState {
+  options: CoverOption[]
+  chosen: CoverChosen | null
+  /** False when the recording is gone and no still can be cut from it. */
+  canMake: boolean
+  /** Seconds the clip lasts. */
+  duration: number
+  /** The search for moments, while it runs or after it failed. */
+  job: RenderStatus | null
+}
+
 export type Platform = 'instagram' | 'facebook' | 'whatsapp'
 
 /** The texts to put under the clip, one per place, ready to paste. */
@@ -589,6 +618,11 @@ export const api = {
   render: (id: string, shapes?: ShapeKey[]) =>
     request<RenderStatus>(`/projects/${id}/render`, shapes ? json('POST', { shapes }) : { method: 'POST' }),
   delivery: (id: string) => request<Delivery>(`/projects/${id}/delivery`),
+  cover: (id: string) => request<CoverState>(`/projects/${id}/cover`),
+  /** Look through the clip for its sharpest moments. Runs beside everything else. */
+  findCover: (id: string) => request<CoverState>(`/projects/${id}/cover/find`, { method: 'POST' }),
+  /** Make the cover of one moment, in every shape. */
+  chooseCover: (id: string, at: number) => request<CoverState>(`/projects/${id}/cover`, json('PUT', { at })),
   post: (id: string) => request<PostState>(`/projects/${id}/post`),
   /** Write the texts again; what was changed by hand in them goes. */
   rewritePost: (id: string) => request<PostState>(`/projects/${id}/post`, { method: 'POST' }),
@@ -620,6 +654,10 @@ export const api = {
   sourceUrl: (id: string) => `/projects/${id}/source`,
   outputUrl: (id: string, shape: ShapeKey = MAIN_SHAPE) =>
     shape === MAIN_SHAPE ? `/projects/${id}/output` : `/projects/${id}/output?shape=${shape}`,
+  coverOptionUrl: (id: string, n: number, at: number) => `/projects/${id}/cover/option/${n}?at=${at}`,
+  coverLookUrl: (id: string, at: number) => `/projects/${id}/cover/look?at=${at.toFixed(3)}`,
+  coverFileUrl: (id: string, shape: ShapeKey, stamp: string) =>
+    `/projects/${id}/cover/file?shape=${shape}&v=${encodeURIComponent(stamp)}`,
   outroUrl: (version = 0) => `/templates/outro.mp4?v=${version}`,
 }
 

@@ -725,6 +725,33 @@ eruit. De aanspreekvorm (je of u) gaat mee naar het model.
 het gebouwd is, dus de controles zijn getest met een nagemaakt antwoord. En een kijk op een echte
 telefoon: de vormen zijn gerenderd en bekeken als beeld, niet geplaatst.
 
+### Step 28 · Wat de eerste pilotgebruiker terugschreef — gedaan (0.15.2, 0.16.0, 0.17.0)
+Serves (2, share, 5)
+
+De eerste vrijwilliger die er weken mee werkte, stuurde drie punten. Alle drie waren het
+dingen die pas opvallen als iemand echt plaatst.
+
+**Het geluid van een hook op YouTube (0.15.2).** De eerste seconde klonk als een robot. Het
+geluid in het bestand was goed, de tijd die erbij stond niet: drie seconden op elkaar gepropt
+in de eerste 0,6. Een speler op een computer merkt dat niet, YouTube houdt zich eraan. Eén
+filter tussen het samenvoegen en het egaliseren (`renderer.IN_SAMPLES`) lost het op. De proef
+en de rooktest van een release meten het voortaan, zodat het op de FFmpeg van een vrijwilliger
+niet ongemerkt terugkomt.
+
+**Minder uitschrijven (0.15.2 en 0.16.0).** Hij knipte de preek zelf los om het wachten te
+korten, en zag toen dat de app in die preek nog een welkom en een zegen zocht. Een korte
+opname telt nu als alleen de preek. En het losknippen hoeft niet meer: op de kaart van de
+dienst wijs je aan waar de preek begint en eindigt, en alleen dat deel wordt uitgeschreven.
+
+**Een omslag (0.17.0).** Een moment kiezen op het platform zelf gaf een vaag beeld. De app
+zet nu de scherpste momenten met de spreker klaar, uit de opname zelf, in elke vorm van de clip
+(`backend/cover.py`).
+
+**Wat er niet staat.** Niemand heeft een clip met hook van na de reparatie op YouTube gezet;
+dat de fout daar weg is, volgt uit de tijden in het bestand en is nog niet gezien. De FFmpeg
+van Windows en Mac komt pas langs in de rooktest van de release. En de omslag is geprobeerd op
+een nagemaakte opname met één gezicht, niet op een kerkzaal.
+
 ### Wat hierna komt, als de pilot erom vraagt
 
 - **Het bijbelgedeelte in beeld.** Het nagelopen gedeelte uit stap 27 staat al klaar; als klein
@@ -732,13 +759,20 @@ telefoon: de vormen zijn gerenderd en bekeken als beeld, niet geplaatst.
 - **Een citaatkaart.** Eén zin uit de preek op een stilstaand beeld met de naam van de spreker en
   het logo, voor een WhatsApp-status en de nieuwsbrief.
 - **Een weekplanning.** De gekozen clips over de week verdeeld, als aanloop naar de volgende dienst.
+- **De preek zelf vinden.** Een eerste, snelle luisterbeurt die voorstelt waar de preek begint en
+  eindigt, zodat aanwijzen één klik wordt.
+- **Alleen de preek ophalen.** Bij Kerkdienstgemist nu nog de hele opname; het deel dat
+  uitgeschreven wordt is al bekend voordat de rest binnen is.
+- **Een titel op de omslag.** De regel uit de clip in de letter van de ondertitels, voor wie zijn
+  omslagen op een rij wil zien staan.
 
 ---
 
 ## Deliberately deferred
 
-Multi-platform publishing, scheduling, an asset library, analytics, thumbnail generation, output
-in other languages, multi-user accounts, and anything that needs a server.
+Multi-platform publishing, scheduling, an asset library, analytics, output in other languages,
+multi-user accounts, and anything that needs a server. Thumbnail generation stood here until a
+pilot church asked for it; it is step 28.
 
 All of it gets easier once four numbers are good: how long a service takes end to end, how many of
 the top five proposals get posted, how long a review takes, and how the clip holds up next to one

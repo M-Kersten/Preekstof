@@ -27,7 +27,7 @@ from . import certificates
 # for Safari (certificates.py).
 certificates.make_sure()
 
-from . import brands, clips, diagnose, discovery, fetch, fonts, formats, health, hooks, house, lifecycle, look, journal, kerkdienstgemist, music, outro, polish, posts, renderer, room, selftest, settings, setup, speed, storage, structure, tracking, transcription, updates, version, wordlearn
+from . import brands, clips, cover, diagnose, discovery, fetch, fonts, formats, health, hooks, house, lifecycle, look, journal, kerkdienstgemist, music, outro, polish, posts, renderer, room, selftest, settings, setup, speed, storage, structure, tracking, transcription, updates, version, wordlearn
 from .jobs import Cancelled, Estimator, Job, JobManager
 from .models import (DATA_DIR, OWN_TEMPLATES, ROOT, SERVICES_DIR, TEMPLATES_DIR, ChurchInfo, ClipCandidate, ClipOrigin, CropWindow, Enhance, Hook, MusicSettings, ProcessedClip, Project, ShareSettings, Watermark,
                      ProjectDetail, Service, ServiceDetail, Style, TimeRange, Track, Transcript, load_church_info, load_project,
@@ -541,6 +541,101 @@ def read_delivery(project_id: str):
         "canMake": project.sourceInfo is not None and clips.has_footage(project),
         "share": brand.share.model_dump(),
     }
+
+
+# --- the cover: one still to put in front of the clip -----------------------------------
+
+def cover_key(project_id: str) -> str:
+    """Looking for the sharpest moments has its own progress, apart from making the video."""
+    return f"{project_id}:cover"
+
+
+def cover_state(project: Project) -> dict:
+    job = jobs.get(cover_key(project.id))
+    return {
+        "options": cover.options(project),
+        "chosen": cover.chosen(project),
+        "canMake": project.sourceInfo is not None and clips.has_footage(project),
+        "duration": project.sourceInfo.duration if project.sourceInfo else 0.0,
+        "job": job.to_dict() if job.status in ("running", "error") else None,
+    }
+
+
+@app.get("/projects/{project_id}/cover")
+def read_cover(project_id: str):
+    """The moments on offer for a cover, the one that was taken, and whether a search runs."""
+    return cover_state(get_project(project_id))
+
+
+@app.post("/projects/{project_id}/cover/find")
+def find_cover(project_id: str):
+    """Look through the clip for the moments where the speaker is sharpest. A few seconds of
+    work, done beside whatever else is going on; asking twice does not start it twice."""
+    project = get_project(project_id)
+    if not project.sourceInfo or not clips.has_footage(project):
+        raise HTTPException(400, "De opname van deze clip staat niet meer op de schijf, dus er is "
+                                 "geen beeld om een omslag van te maken.")
+    key = cover_key(project.id)
+    if not jobs.is_running(key):
+        def work(job: Job) -> None:
+            def on_progress(fraction: float, message: str) -> None:
+                job.advance(fraction)
+                job.message = message
+
+            cover.find(project, on_progress=on_progress, should_stop=job.check)
+
+        jobs.start(key, work)
+    return cover_state(project)
+
+
+@app.put("/projects/{project_id}/cover")
+def choose_cover(project_id: str, at: float = Body(..., embed=True)):
+    """Take the moment `at` seconds into the clip as its cover, in every shape."""
+    project = get_project(project_id)
+    if not project.sourceInfo:
+        raise HTTPException(400, "Upload eerst een video")
+    try:
+        cover.make(project, max(0.0, min(at, project.sourceInfo.duration)))
+    except cover.NoCover as exc:
+        raise HTTPException(400, str(exc)) from exc
+    return cover_state(project)
+
+
+@app.get("/projects/{project_id}/cover/option/{number}")
+def read_cover_option(project_id: str, number: int):
+    """The small picture of one proposal."""
+    project = get_project(project_id)
+    path = cover.options_dir(project.id) / f"option-{number}.jpg"
+    if number < 0 or not path.is_file():
+        raise HTTPException(404, "Dit voorstel is er niet meer")
+    return FileResponse(path, media_type="image/jpeg", headers={"Cache-Control": "no-store"})
+
+
+@app.get("/projects/{project_id}/cover/look")
+def look_at_moment(project_id: str, at: float = 0.0):
+    """What the cover would be at another moment, small, for choosing one by hand."""
+    project = get_project(project_id)
+    if not project.sourceInfo:
+        raise HTTPException(400, "Upload eerst een video")
+    try:
+        small = cover.picture(project, at, width=cover.SMALL)
+    except cover.NoCover as exc:
+        raise HTTPException(400, str(exc)) from exc
+    return Response(content=small, media_type="image/jpeg", headers={"Cache-Control": "no-store"})
+
+
+@app.get("/projects/{project_id}/cover/file")
+def read_cover_file(project_id: str, shape: str = formats.MAIN):
+    project = get_project(project_id)
+    wanted = formats.SHAPES.get(shape)
+    if wanted is None:
+        raise HTTPException(404, f"Onbekend formaat: {shape}")
+    path = cover.output_dir(project.id) / cover.file_for(wanted)
+    if not path.is_file():
+        raise HTTPException(404, "Er is nog geen omslag gekozen")
+    name = brands.slug(project.title) if project.title else project.id
+    return FileResponse(path, media_type="image/jpeg", filename=f"{name}-omslag{wanted.tag}.jpg",
+                        headers={"Cache-Control": "no-store"})
 
 
 # --- the text under the post ----------------------------------------------------------

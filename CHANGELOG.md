@@ -3,6 +3,27 @@
 Per versie, in gewone taal. Welke versie jij draait staat onderin het paneel dat opengaat
 als je in de balk op **Alles gereed** klikt.
 
+## 0.17.0 — pilot
+
+**Een omslag bij elke clip.** Elk platform laat één stilstaand beeld zien voordat de video
+speelt. Kies je dat op het platform zelf uit de video, dan is het vaak vaag: midden in een woord
+of een gebaar. In het venster na **Video maken** staat nu **Omslag**. Preekstof kijkt de clip
+door en zet de momenten klaar waarop de spreker het scherpst in beeld is, hooguit vijf. Klik er
+een aan en download hem, in dezelfde formaten als de video.
+
+De omslag komt uit de opname zelf, dus scherper dan een beeld uit de gemaakte video. Het
+beeldkader en de kleur zijn die van de clip, en het logo staat op dezelfde plek. Er staat geen
+ondertitel overheen.
+
+Staat het goede moment er niet tussen, klap dan **Zelf een moment kiezen** open. Met de schuif
+loop je door de clip, beeld voor beeld als je wilt.
+
+Bij het plaatsen kies je het bestand als omslag of thumbnail. Instagram en Facebook laten je bij
+een Reel een eigen beeld uploaden. Bij YouTube Shorts kan dat nog niet bij elk account.
+
+Verschuif je later het beeldkader of kies je een ander logo, dan zegt het venster dat de omslag
+van daarvoor is.
+
 ## 0.16.0 — pilot
 
 **Alleen de preek uitschrijven.** Uitschrijven is het langste wachten, en het meeste daarvan gaat

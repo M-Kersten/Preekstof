@@ -1118,6 +1118,30 @@ a.button.small { padding: 0.22rem 0.55rem; font-size: 0.78rem; font-weight: 500;
 
 .deliver-side { display: flex; flex-direction: column; gap: 1.4rem; min-width: 0; }
 .deliver-side h3 { margin-bottom: 0.6rem; }
+
+/* the cover: a still to put in front of the clip */
+.cover > .hint { margin-top: 0; margin-bottom: 0.7rem; max-width: 62ch; }
+.cover-options { display: flex; gap: 0.5rem; flex-wrap: wrap; }
+.cover-option {
+  display: flex; flex-direction: column; align-items: center; gap: 0.25rem; padding: 0.25rem 0.25rem 0.3rem;
+  width: 5.6rem; border: 2px solid transparent; border-radius: 10px; background: var(--lavender);
+}
+.cover-option img { display: block; width: 100%; aspect-ratio: 9 / 16; object-fit: cover; border-radius: 6px; background: #000; }
+.cover-option .tc { font-family: var(--mono); font-size: 0.74rem; color: var(--muted); }
+.cover-option:hover:not(:disabled) { border-color: var(--purple-soft); }
+.cover-option.on { border-color: var(--purple); background: var(--white); }
+.cover-option.on .tc { color: var(--purple); font-weight: 700; }
+.cover-made { margin-top: 0.8rem; display: flex; flex-wrap: wrap; align-items: center; gap: 0.5rem 0.9rem; font-size: 0.9rem; }
+.cover-made .cover-files { display: flex; gap: 0.4rem; flex-wrap: wrap; }
+.cover-made .stale, .cover-made .hint { flex-basis: 100%; margin: 0; }
+.cover-made .stale { font-size: 0.82rem; color: var(--danger); }
+.cover-own { margin-top: 0.8rem; }
+.cover-own-body { display: flex; gap: 0.9rem; align-items: flex-start; margin-top: 0.6rem; }
+.cover-own-body img { width: 7.5rem; aspect-ratio: 9 / 16; object-fit: cover; border-radius: 8px; background: #000; flex: none; }
+.cover-own-body > div { flex: 1; min-width: 0; font-size: 0.88rem; }
+.cover-own-body input[type=range] { width: 100%; margin: 0.4rem 0; }
+.cover-own-body .row { display: flex; gap: 0.4rem; flex-wrap: wrap; }
+.cover-own-body .tc { font-family: var(--mono); }
 .formats { list-style: none; margin: 0; padding: 0; display: grid; gap: 0.5rem; }
 .format {
   display: grid; grid-template-columns: minmax(0, 1fr) auto; gap: 0.35rem 0.8rem; align-items: center;

@@ -12,6 +12,7 @@ import {
   type ShareSettings,
 } from '../api'
 import { cropGeometry, defaultCrop } from '../crop'
+import CoverPicker from './CoverPicker'
 import Mishap from './Mishap'
 import { remember, remembered } from '../remember'
 import { cropAt } from '../track'
@@ -455,6 +456,8 @@ export default function DeliveryPanel({ project, renderStatus, version, onMake, 
                     </p>
                   )}
                 </section>
+
+                <CoverPicker projectId={project.id} fps={project.sourceInfo?.fps ?? 25} rendering={rendering || making !== null} />
 
                 <section>
                   <h3>Tekst bij de post</h3>

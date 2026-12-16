@@ -444,7 +444,7 @@ a machine you are not sure about. `WHISPER_DEVICE=cpu` never tries, and never me
 6. Put the church logo in a corner if you want one. The **Logo in beeld** panel picks the corner, the width as a share of the frame, the opacity and the margin, and draws it straight into the preview. Files live in `templates/logos/` and are shared with the end screen.
 
    Subtitle style and corner logo are a **house style**, set once (`backend/house.py`). A change in one clip becomes the default of the active brand and goes along to every other clip that still had the old default and has no video yet; a new clip, from a service or on its own, starts from it. **Alleen voor deze clip** keeps one clip apart, both ways.
-7. Click **Video maken**. Rendering runs as a background job with a progress bar. When it finishes, the window **Klaar om te delen** opens: the clip in each shape it can be made in, and the text to put under the post. See [After the render](#after-the-render-the-shapes-and-the-text-under-the-post). It comes back later under **Delen en downloaden**.
+7. Click **Video maken**. Rendering runs as a background job with a progress bar. When it finishes, the window **Klaar om te delen** opens: the clip in each shape it can be made in, sharp stills to use as its cover, and the text to put under the post. See [After the render](#after-the-render-the-shapes-the-cover-and-the-text-under-the-post). It comes back later under **Delen en downloaden**.
 
 The preview is an HTML `<video>` with `object-fit` mimicking the static crop and an HTML overlay for subtitles; it uses the same fonts and layout rules as the renderer. When the clip ends, the outro plays in the preview as well. Nothing is rendered until you click **Render video**.
 
@@ -540,10 +540,11 @@ what it grumbled about during a render that succeeded is printed once per kind, 
 A clip with a hook made before the fix carries the old way in its recipe (`formats.HOOK_SOUND`),
 so the delivery window marks it as made before the last change.
 
-## After the render: the shapes and the text under the post
+## After the render: the shapes, the cover and the text under the post
 
-A made clip is not a posted clip. Two questions are left at that point, and the window that opens
-after **Video maken** answers both.
+A made clip is not a posted clip. Three questions are left at that point, and the window that opens
+after **Video maken** answers them: which shape, which picture in front of it, and what to write
+under it.
 
 **Which shape.** The same clip comes in three shapes (`backend/formats.py`):
 
@@ -566,6 +567,37 @@ A shape that is not made yet shows its framing straight away and is one click aw
 **Voortaan altijd meemaken** makes it part of every **Video maken** after that. Each shape is written
 down with a fingerprint of everything that went into it (`output/made.json`), so a shape made
 before somebody fixed a word says so instead of being handed over as if nothing changed.
+
+**Which picture in front of it.** Every platform shows one still of a video before it plays and
+offers to pick it out of the video. That frame comes out of the compressed video wherever the
+slider stopped, mid-word and soft; a volunteer wrote that it "zorgt vaak voor een vage thumbnail".
+So **Omslag** offers up to five moments of the clip, found without being asked, and makes the one
+that is clicked as a JPEG in all three shapes (`backend/cover.py`, `output/cover.jpg`,
+`cover-4x5.jpg`, `cover-1x1.jpg`).
+
+The still is cut from the recording, not from the made video: one encode from the camera, through
+the clip's own colour correction and crop (the window where the path has it at that moment), with
+the logo where the clip has it and no captions over it.
+
+Which moments is measured. The clip is looked at about twice a second (every twelfth frame of 25,
+counted rather than timed, so it is known to within a frame which moment was measured). In each
+look YuNet finds the faces, the largest one inside the clip's window is taken as the speaker, and
+the detail in and around that face is measured as the variance of its Laplacian: a head that moves
+during the exposure holds less of it than the same head a moment later. Without a face the whole
+window is measured, and such a frame loses to any frame with one. Moments on a change of camera
+and at the very edges of the clip are marked down. The best are kept at least two seconds apart
+(a twelfth of a long clip), and a moment that scores under 35% of the best is not offered to make
+up the number. Around each proposal the frames are then read at the recording's own rate, and the
+middle of the sharpest three in a row is taken, because a seek lands on a frame or its neighbour.
+
+On a test clip in which a face alternately holds still and moves with motion blur, all five
+proposals come from the still stretches; it takes 3.4 seconds for 20 seconds of 720p on four
+cores, and making the three files half a second. **Zelf een moment kiezen** shows any other
+moment as a small still while a slider moves, one frame at a time if wanted. A cover made before
+the frame, the logo or the colour changed says so; a fixed word or another hook leaves it alone,
+since neither is in the picture.
+
+Not built: a title over the picture, and telling open eyes from shut ones.
 
 **What to write under it.** The first time a clip is made, the model writes three texts from what is
 said in it (`backend/posts.py`): a short one for Instagram, one with a bit more context for Facebook,
@@ -1040,6 +1072,12 @@ GET  /projects/{id}/render-status   {status, progress, message, error, canStop}
 GET  /projects/{id}/output          the rendered video, named after the clip's title;
                                     ?shape=4x5 or ?shape=1x1 for the other shapes
 GET  /projects/{id}/delivery        every shape: made or not, out of date or not, and the settings
+GET  /projects/{id}/cover           the moments on offer for a cover, the one taken, and whether a search runs
+POST /projects/{id}/cover/find      look through the clip for its sharpest moments, as a job
+PUT  /projects/{id}/cover           make the cover of one moment in every shape (body: {"at"})
+GET  /projects/{id}/cover/option/{n}  the small picture of a proposal
+GET  /projects/{id}/cover/look      a small still of any moment (?at=12.4), not kept
+GET  /projects/{id}/cover/file      the cover itself (?shape=4x5)
 GET  /projects/{id}/post            the texts for under the post, and whether they are being written
 POST /projects/{id}/post            write them again (drops what was changed by hand)
 PUT  /projects/{id}/post            keep a text somebody changed {platform, text}
@@ -1113,6 +1151,7 @@ backend/
   health.py         the checks the interface shows
   clips.py          create_clip(source, start, end): cuts a range into a regular clip project
   formats.py        the shapes a clip is made in, and which were made from what
+  cover.py          the still in front of a clip: finds the sharpest moments and cuts them from the recording
   posts.py          the text under a post: the model writes it, the app checks it and adds the fixed lines
   mac.py            speech on the graphics chip of an Apple Silicon Mac, via mlx-whisper
   vision.py         the two ONNX detectors: faces (YuNet) and people (YOLOv10n)
@@ -1137,7 +1176,8 @@ frontend/src/
   components/BrandPanel.tsx    brand switch, church details and the end-screen editor
   components/MusicPanel.tsx    background music under the clip
   components/LogoPanel.tsx     the church logo in a corner of the clip
-  components/DeliveryPanel.tsx the window after a render: the shapes, and the text for each platform
+  components/DeliveryPanel.tsx the window after a render: the shapes, the cover, and the text for each platform
+  components/CoverPicker.tsx   the proposals for a cover, and choosing another moment by hand
   components/SystemCheck.tsx   the readiness check in the app bar
   fonts.ts                     font catalogue: loads the faces and resolves weights
   components/VideoPreview.tsx  9:16 preview with subtitle overlay and outro

@@ -10,6 +10,9 @@ name: pages
 
 on:
   push:
+    # Only the release branch puts the page online; a branch that works on the site must
+    # not replace the live one.
+    branches: ["claude/church-reel-maker-part-1-hq8331"]
     paths: ["site/**", ".github/workflows/pages.yml"]
   workflow_dispatch:
 

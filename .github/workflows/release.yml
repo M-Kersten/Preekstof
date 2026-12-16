@@ -132,7 +132,9 @@ jobs:
           version=3.12.10
           curl -fsSL -o embed.zip \
             "https://www.python.org/ftp/python/${version}/python-${version}-embed-amd64.zip"
-          mkdir -p python && unzip -q embed.zip -d python
+          # Unpacked by the runner's own Python: the Git Bash on the Windows image stopped
+          # bringing unzip, and this is there for as long as the step above is.
+          mkdir -p python && python -m zipfile -e embed.zip python
 
           # A ._pth file replaces sys.path outright and puts Python in isolated mode, so
           # neither site-packages nor the folder the script lives in are on it. Written out

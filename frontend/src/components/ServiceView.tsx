@@ -14,6 +14,8 @@ import StationServices from './StationServices'
 import Report from './Report'
 import Still from './Still'
 import Steps from './Steps'
+import Explain from './Explain'
+import Option from './Option'
 
 const STORAGE_KEY = 'service'
 const POINT_FIRST = 'pointFirst' // wait for the sermon to be pointed out before writing out
@@ -57,13 +59,15 @@ interface Props {
   onOpenClip: (projectId: string) => void
 }
 
-/** Full-service entry point: upload -> transcribe -> analyze -> review candidates -> process. */
-/** Says what the search sends to Claude and what it costs, before the user spends anything. */
+/**
+ * Says what the search sends to Claude and what it costs, before the user spends anything.
+ * The price in one line; how it is made up, and what leaves the building, one click away.
+ */
 function CostNote({ analysis }: { analysis: NonNullable<Service['analysis']> }) {
   if (analysis.provider === 'ollama') {
     return (
       <p className="cost">
-        Bij <strong>Beste momenten zoeken</strong> gaat de uitgeschreven tekst naar het model op deze computer
+        Bij <strong>Beste momenten zoeken</strong> gaat de tekst naar het model op deze computer
         ({analysis.model}). Dat kost niets en er gaat niets naar buiten.
       </p>
     )
@@ -72,15 +76,20 @@ function CostNote({ analysis }: { analysis: NonNullable<Service['analysis']> }) 
   // who waits a minute and one who wonders whether the app has hung.
   const pieces = analysis.windows === 1 ? 'in \u00e9\u00e9n keer' : `in ${analysis.windows} stukken`
   return (
-    <p className="cost">
-      Bij <strong>Beste momenten zoeken</strong> gaat alleen de uitgeschreven tekst naar Claude, {pieces}
-      {analysis.skippedMinutes > 0 && (
-        <> · {analysis.skippedMinutes} minuten zang en afkondigingen blijven thuis</>
-      )}. Dat kost tokens: ongeveer <strong>{analysis.tokens.toLocaleString('nl-NL')} tokens</strong>, dus rond de{' '}
-      <strong>€ {analysis.costEur.toFixed(2).replace('.', ',')}</strong> met {analysis.model}. De video en het geluid blijven
-      op deze computer.
-      <Privacy />
-    </p>
+    <div className="cost">
+      <span className="says">
+        Bij <strong>Beste momenten zoeken</strong> gaat alleen de tekst naar Claude. Dat kost rond
+        de <strong>{'€\u00a0'}{analysis.costEur.toFixed(2).replace('.', ',')}</strong>.
+      </span>
+      <Explain label="Wat gaat er precies naar buiten?">
+        <p>
+          Ongeveer {analysis.tokens.toLocaleString('nl-NL')} tokens met {analysis.model}, {pieces}
+          {analysis.skippedMinutes > 0 && <>; {analysis.skippedMinutes} minuten zang en afkondigingen blijven thuis</>}.
+          De video en het geluid blijven op deze computer.
+        </p>
+        <Privacy />
+      </Explain>
+    </div>
   )
 }
 
@@ -93,8 +102,7 @@ function CostNote({ analysis }: { analysis: NonNullable<Service['analysis']> }) 
  * good one, and it is only a weakness while nobody has written it down.
  */
 const Privacy = () => (
-  <details className="privacy">
-    <summary>Wat gaat er precies naar buiten?</summary>
+  <>
     <p>
       Alleen de uitgeschreven tekst van de preek, naar Anthropic, met jullie eigen sleutel.
       Nooit beeld of geluid. Onder de zakelijke voorwaarden van de API wordt die tekst niet
@@ -109,7 +117,7 @@ const Privacy = () => (
     <p>
       <a href="/privacy" target="_blank" rel="noreferrer">De hele pagina, om aan de kerkenraad te geven ↗</a>
     </p>
-  </details>
+  </>
 )
 
 export default function ServiceView({ onOpenClip }: Props) {
@@ -147,6 +155,8 @@ export default function ServiceView({ onOpenClip }: Props) {
   const [playing, setPlaying] = useState<string | null>(null)
   const [time, setTime] = useState(0)
   const [tab, setTab] = useState<'moments' | 'text'>('text')
+  // The settings of a service that already has fragments, folded open for a moment.
+  const [tune, setTune] = useState(false)
 
   const fail = (e: unknown) => {
     if (e instanceof ApiError && e.offline) {
@@ -225,6 +235,7 @@ export default function ServiceView({ onOpenClip }: Props) {
     setTab(service && service.candidates.length > 0 ? 'moments' : 'text')
     setPlaying(null)
     setTime(0)
+    setTune(false)
   }, [service?.id])
 
   // The stretch the player is playing for a fragment, and where it has to stop. timeupdate
@@ -450,25 +461,39 @@ export default function ServiceView({ onOpenClip }: Props) {
   const locked = service?.status === 'processing'
   const hasVideo = Boolean(service?.sourceVideo && service.sourceInfo)
   const selectedCount = service?.candidates.filter((c) => c.selected).length ?? 0
-  const chosen = service?.candidates.filter((c) => c.shortlisted) ?? []
+  const own = service?.candidates.filter((c) => c.source === 'self') ?? []
+  const proposed = service?.candidates.filter((c) => c.shortlisted && c.source !== 'self') ?? []
   const extra = service?.candidates.filter((c) => !c.shortlisted) ?? []
   const nowPlaying = service?.candidates.find((c) => c.id === playing)
   const sentences = service?.transcriptData?.segments.length ?? 0
   const progress = service?.job ? Math.round(service.job.progress * 100) : null
   const stopping = Boolean(service?.job?.message?.startsWith('Bezig met stoppen'))
   // While a recording is being fetched there is nothing to choose; the card below says what
-  // is happening. Once one is in, the drop zone stays as the way to start over.
-  const showSource = hasVideo || !busy
+  // is happening. Once one is in, the card has the way back out.
+  const showSource = !hasVideo && !busy
   const waitsForPart = Boolean(service && hasVideo && service.status === 'uploaded' && !service.transcript && pointFirst)
   // Why the switch below is on without anybody touching it.
   const partial = service ? (service.transcript ? service.heard : service.part) !== null : false
+  // Once there are fragments the work is in the list, and the card shrinks to the line that
+  // says which service this is. What it held is one click away, for the Sunday something
+  // has to be written out or searched again.
+  const compact = Boolean(hasVideo && service && service.candidates.length > 0 && service.status !== 'error')
+  const settings = Boolean(service && hasVideo && !busy && (!compact || tune))
+  const tally = [
+    own.length > 0 ? `${own.length} zelf geknipt` : '',
+    `${proposed.length} voorgesteld`,
+    extra.length > 0 ? `${extra.length} ook gevonden` : '',
+  ].filter(Boolean).join(' · ')
 
   return (
     <div>
-      <header className="page-head">
-        <h1>Hele dienst</h1>
-        <p>Geef de link naar de dienst, of upload het bestand. De computer schrijft de dienst uit en zoekt de momenten die als korte video werken. Jij luistert ze na en kiest.</p>
-      </header>
+      {/* Once a service is open its own card says what this page is for. */}
+      {!hasVideo && (
+        <header className="page-head">
+          <h1>Hele dienst</h1>
+          <p>Geef de link naar de dienst, of upload het bestand. De computer schrijft de dienst uit en zoekt de momenten die als korte video werken. Jij luistert ze na en kiest.</p>
+        </header>
+      )}
 
       <Steps steps={STEPS} current={service && hasVideo ? STEP_FOR_STATUS[service.status] : 0} />
 
@@ -480,129 +505,138 @@ export default function ServiceView({ onOpenClip }: Props) {
         </div>
       )}
 
-      {showSource && !hasVideo && uploading === null && (
+      {showSource && uploading === null && (
         <div className="seg source-pick">
           <button className={how === 'link' ? 'on' : ''} onClick={() => { picked.current = true; setHow('link') }}>Link naar de dienst</button>
           <button className={how === 'file' ? 'on' : ''} onClick={() => { picked.current = true; setHow('file') }}>Bestand van deze computer</button>
         </div>
       )}
 
-      {!showSource ? null : how === 'link' && !hasVideo && uploading === null ? (
+      {showSource && how === 'link' && uploading === null && (
         <>
-        <StationServices
-          key={church?.kerkdienstgemistStation ?? ''}
-          station={church?.kerkdienstgemistStation ?? ''}
-          disabled={busy}
-          onPick={fetchFrom}
-        />
-        <div className="paste">
-          <label htmlFor="link"><strong>Of plak het adres van een dienst</strong></label>
-          <div className="row">
-            <input
-              id="link"
-              type="url"
-              value={link}
-              disabled={busy}
-              placeholder="https://kerkdienstgemist.nl/stations/…/events/recording/…"
-              onChange={(e) => setLink(e.target.value)}
-              onKeyDown={(e) => e.key === 'Enter' && fetchFrom(link)}
-            />
-            <button className="primary" disabled={busy || !link.trim()} onClick={() => fetchFrom(link)}>Ophalen</button>
+          <StationServices
+            key={church?.kerkdienstgemistStation ?? ''}
+            station={church?.kerkdienstgemistStation ?? ''}
+            disabled={busy}
+            onPick={fetchFrom}
+          />
+          <div className="paste">
+            <label htmlFor="link"><strong>Of plak het adres van een dienst</strong></label>
+            <div className="row">
+              <input
+                id="link"
+                type="url"
+                value={link}
+                disabled={busy}
+                placeholder="https://kerkdienstgemist.nl/stations/…/events/recording/…"
+                onChange={(e) => setLink(e.target.value)}
+                onKeyDown={(e) => e.key === 'Enter' && fetchFrom(link)}
+              />
+              <button className="primary" disabled={busy || !link.trim()} onClick={() => fetchFrom(link)}>Ophalen</button>
+            </div>
+            <div className="hint">
+              <span className="says">Kerkdienstgemist, YouTube, Vimeo, Facebook of een directe link naar een mp4.</span>
+              <Explain>
+                Bij Kerkdienstgemist plak je het adres van de dienst zoals het in je adresbalk staat.
+                Lukt het met een andere site niet, download de opname daar dan en gebruik het tabblad
+                Bestand van deze computer.
+              </Explain>
+            </div>
           </div>
-          <p className="hint">
-            Kerkdienstgemist, YouTube, Vimeo, Facebook of een directe link naar een mp4. Bij
-            Kerkdienstgemist plak je gewoon het adres van de dienst zoals het in je adresbalk
-            staat. Lukt het met een andere site niet, download de opname daar dan en gebruik het
-            tabblad hiernaast.
-          </p>
-        </div>
         </>
-      ) : (
-        <div className={hasVideo ? 'open-service' : ''}>
-          <label
-            className={`drop ${dragging ? 'active' : ''} ${hasVideo ? 'compact' : ''}`}
-            onDragOver={(e) => {
-              e.preventDefault()
-              setDragging(true)
-            }}
-            onDragLeave={() => setDragging(false)}
-            onDrop={onDrop}
-          >
-            <input type="file" accept="video/*,.mp4,.mov,.m4v,.mkv,.webm" disabled={uploading !== null || busy} onChange={(e) => e.target.files?.[0] && upload(e.target.files[0])} />
-            {uploading !== null ? (
-              <span className="uploading">
-                <strong>Bezig met uploaden…</strong>
-                <span className="bar"><span style={{ display: 'block', height: '100%', background: 'var(--purple)', width: `${Math.round(uploading * 100)}%` }} /></span>
-                <span className="meta">{Math.round(uploading * 100)}%</span>
-              </span>
-            ) : hasVideo ? (
-              <span className="meta">Sleep hier een andere opname, of klik om een bestand te kiezen.</span>
-            ) : (
-              <>
-                <strong>Sleep hier de opname van de hele dienst, of klik om een bestand te kiezen</strong>
-                <span className="hint">
-                  {pointFirst
-                    ? 'Daarna wijs je aan waar de preek zit, en loopt het vanzelf door: uitschrijven, en dan zoeken naar bruikbare momenten.'
-                    : 'Daarna loopt het vanzelf door: uitschrijven, en dan zoeken naar bruikbare momenten.'}
-                </span>
-              </>
-            )}
-          </label>
-          {/* The button sits outside the label, or clicking it would open the file chooser. */}
-          {hasVideo && (
-            <button
-              className="small"
-              title="Deze dienst blijft bewaard; je kunt hem hieronder weer openen"
-              onClick={pickAnother}
-            >
-              Andere dienst kiezen
-            </button>
-          )}
-        </div>
       )}
 
-      {showSource && !hasVideo && uploading === null && (
-        <label className="choice point-first">
-          <input type="checkbox" checked={pointFirst} onChange={(e) => choosePointFirst(e.target.checked)} />
-          <span>
-            <strong>Eerst aanwijzen waar de preek zit</strong>
-            <span className="meta">
-              {' '}· de computer wacht dan met uitschrijven tot je het begin en het einde van de preek hebt aangeklikt,
-              en luistert alleen naar dat deel. Bij een dienst van anderhalf uur met een preek van een half uur is het
-              uitschrijven in een derde van de tijd klaar.
+      {((showSource && how === 'file') || uploading !== null) && (
+        <label
+          className={`drop ${dragging ? 'active' : ''}`}
+          onDragOver={(e) => {
+            e.preventDefault()
+            setDragging(true)
+          }}
+          onDragLeave={() => setDragging(false)}
+          onDrop={onDrop}
+        >
+          <input type="file" accept="video/*,.mp4,.mov,.m4v,.mkv,.webm" disabled={uploading !== null || busy} onChange={(e) => e.target.files?.[0] && upload(e.target.files[0])} />
+          {uploading !== null ? (
+            <span className="uploading">
+              <strong>Bezig met uploaden…</strong>
+              <span className="bar"><span style={{ display: 'block', height: '100%', background: 'var(--purple)', width: `${Math.round(uploading * 100)}%` }} /></span>
+              <span className="meta">{Math.round(uploading * 100)}%</span>
             </span>
-          </span>
+          ) : (
+            <>
+              <strong>Sleep hier de opname van de hele dienst, of klik om een bestand te kiezen</strong>
+              <span className="hint">
+                {pointFirst
+                  ? 'Daarna wijs je aan waar de preek zit, en loopt het vanzelf door: uitschrijven, en dan zoeken naar bruikbare momenten.'
+                  : 'Daarna loopt het vanzelf door: uitschrijven, en dan zoeken naar bruikbare momenten.'}
+              </span>
+            </>
+          )}
         </label>
       )}
 
-      {showSource && !hasVideo && uploading === null && (
+      {showSource && uploading === null && (
+        <Option
+          className="point-first"
+          checked={pointFirst}
+          onChange={choosePointFirst}
+          title="Eerst aanwijzen waar de preek zit"
+          says="Alleen de preek wordt dan uitgeschreven."
+        >
+          De computer wacht met uitschrijven tot je het begin en het einde van de preek hebt
+          aangeklikt, en luistert alleen naar dat deel. Bij een dienst van anderhalf uur met een
+          preek van een half uur is het uitschrijven in een derde van de tijd klaar.
+        </Option>
+      )}
+
+      {showSource && uploading === null && (
         <Earlier services={earlier} disabled={busy} onOpen={openEarlier} />
       )}
 
       {service && (hasVideo || service.status === 'fetching' || service.status === 'error') && (
         <>
-          <section className="card">
+          <section className={`card service-card ${compact ? 'compact' : ''}`}>
             <header className="service-head">
               {hasVideo && service.posterUrl && <Still src={service.posterUrl} />}
-              <div>
+              <div className="who">
                 <h2>{hasVideo ? service.title : service.status === 'error' ? 'Deze link werkte niet' : STATUS_LABEL[service.status]}</h2>
-                {hasVideo && service.preacher && <span className="preacher">{service.preacher}</span>}
                 {hasVideo && (
-                  <span className="meta">{formatTime(service.sourceInfo!.duration)} · {service.sourceInfo!.width}×{service.sourceInfo!.height}</span>
+                  <span className="meta">
+                    {service.preacher && <span className="preacher">{service.preacher} · </span>}
+                    {formatTime(service.sourceInfo!.duration)} · {service.sourceInfo!.width}×{service.sourceInfo!.height}
+                  </span>
                 )}
               </div>
               {/* Without a recording the heading already says the state; twice is once too many. */}
               {hasVideo && (
-                <div className={`state ${service.status === 'ready' || service.status === 'complete' ? 'ok' : ''} ${service.status === 'error' ? 'bad' : ''}`}>
-                  {busy && <span className="spinner" />}
-                  {STATUS_LABEL[service.status]}
-                  {saving ? ' · opslaan' : ''}
+                <div className="head-side">
+                  <div className={`state ${service.status === 'ready' || service.status === 'complete' ? 'ok' : ''} ${service.status === 'error' ? 'bad' : ''}`}>
+                    {busy && <span className="spinner" />}
+                    {STATUS_LABEL[service.status]}
+                    {saving ? ' · opslaan' : ''}
+                  </div>
+                  <div className="head-acts">
+                    {compact && !busy && (
+                      <button className="small" aria-expanded={tune} onClick={() => setTune(!tune)}>
+                        Instellingen {tune ? '▴' : '▾'}
+                      </button>
+                    )}
+                    <button
+                      className="small"
+                      title="Deze dienst blijft bewaard; je kunt hem daarna weer openen"
+                      onClick={pickAnother}
+                    >
+                      Andere dienst kiezen
+                    </button>
+                  </div>
                 </div>
               )}
             </header>
             {/* Without a recording the failure is the link's, and its own message says more
-                than the general "try the last step again" would. */}
-            {(hasVideo || service.status !== 'error') && (
+                than the general "try the last step again" would. With fragments in the list
+                below, the list says what to do. */}
+            {(hasVideo || service.status !== 'error') && !compact && (
               <p className="say">
                 {waitsForPart
                   ? 'De opname is binnen. Wijs hieronder aan waar de preek zit en klik dan op Uitschrijven.'
@@ -638,154 +672,151 @@ export default function ServiceView({ onOpenClip }: Props) {
                 </div>
               </div>
             )}
-            {!busy && hasVideo && !service.transcript && (
-              <div className="fields about">
-                <label htmlFor="sermonTitle">Waar gaat het over?</label>
-                <input
-                  id="sermonTitle"
-                  defaultValue={service.sermonTitle}
-                  placeholder="Rust in een druk leven"
-                  onBlur={(e) => serviceApi.setAbout(service.id, e.target.value, service.series).then(setService).catch(fail)}
-                />
-                <label htmlFor="sermonSeries">Serie</label>
-                <input
-                  id="sermonSeries"
-                  defaultValue={service.series}
-                  placeholder="Onderweg"
-                  onBlur={(e) => serviceApi.setAbout(service.id, service.sermonTitle, e.target.value).then(setService).catch(fail)}
-                />
-                <p className="hint span">
-                  Niet verplicht. Als je het invult weet de computer waar hij op moet letten bij het uitschrijven
-                  en bij het kiezen van momenten.
-                </p>
-              </div>
-            )}
-            {!busy && hasVideo && (
-              <label className="choice">
-                <input
-                  type="checkbox"
+            {settings && (
+              <div className="service-settings">
+                {!service.transcript && (
+                  <div className="fields about">
+                    <label htmlFor="sermonTitle">Waar gaat het over?</label>
+                    <input
+                      id="sermonTitle"
+                      defaultValue={service.sermonTitle}
+                      placeholder="Rust in een druk leven"
+                      onBlur={(e) => serviceApi.setAbout(service.id, e.target.value, service.series).then(setService).catch(fail)}
+                    />
+                    <label htmlFor="sermonSeries">Serie</label>
+                    <input
+                      id="sermonSeries"
+                      defaultValue={service.series}
+                      placeholder="Onderweg"
+                      onBlur={(e) => serviceApi.setAbout(service.id, service.sermonTitle, e.target.value).then(setService).catch(fail)}
+                    />
+                    <p className="hint span">Niet verplicht. Helpt de computer bij het uitschrijven en bij het kiezen.</p>
+                  </div>
+                )}
+                <Option
                   checked={service.accurate}
-                  onChange={(e) => serviceApi.setAccuracy(service.id, e.target.checked).then(setService).catch(fail)}
+                  onChange={(on) => serviceApi.setAccuracy(service.id, on).then(setService).catch(fail)}
+                  title="Nauwkeuriger uitschrijven"
+                  says="Beter met namen en moeilijke woorden."
+                >
+                  Het grotere model luistert alleen naar de fragmenten die je kiest. Dat kost seconden,
+                  en niet het uur dat het over de hele dienst zou kosten.
+                </Option>
+                <SermonPart
+                  key={service.id}
+                  service={service}
+                  startOpen={!service.transcript && (pointFirst || service.part !== null)}
+                  wait={pointFirst}
+                  onWait={choosePointFirst}
+                  onChange={setService}
+                  onError={fail}
                 />
-                <span>
-                  <strong>Nauwkeuriger uitschrijven</strong>
-                  <span className="meta"> · het grotere model hoort namen en moeilijke woorden beter. Het luistert alleen naar de fragmenten die je kiest, dus het kost seconden en niet het uur dat het over de hele dienst zou kosten.</span>
-                </span>
-              </label>
-            )}
-            {!busy && hasVideo && (
-              <SermonPart
-                key={service.id}
-                service={service}
-                startOpen={!service.transcript && (pointFirst || service.part !== null)}
-                wait={pointFirst}
-                onWait={choosePointFirst}
-                onChange={setService}
-                onError={fail}
-              />
-            )}
-            {/* Somebody who cut the sermon out beforehand gives the app no welcome, singing or
-                notices to recognise. Looking for them anyway took the opening and the close
-                of the sermon for the welcome and the blessing, and left those out. */}
-            {!busy && hasVideo && (
-              <label className="choice">
-                <input
-                  type="checkbox"
+                {/* Somebody who cut the sermon out beforehand gives the app no welcome, singing or
+                    notices to recognise. Looking for them anyway took the opening and the close
+                    of the sermon for the welcome and the blessing, and left those out. */}
+                <Option
                   checked={service.sermonAlone}
-                  onChange={(e) => serviceApi.setSermonOnly(service.id, e.target.checked).then(setService).catch(fail)}
-                />
-                <span>
-                  <strong>Deze opname is alleen de preek</strong>
-                  <span className="meta">
-                    {' '}· er wordt dan niet gezocht naar welkom, zang en mededelingen: alles telt als preek.
-                    {service.sermonOnly === null && service.sermonAlone && (partial
-                      ? ' Staat aan omdat alleen de preek wordt uitgeschreven.'
-                      : ' Staat aan omdat de opname korter is dan drie kwartier.')}
-                    {service.candidates.length > 0 && ' Zoek daarna opnieuw om het te laten meetellen.'}
-                  </span>
-                </span>
-              </label>
-            )}
-            {!busy && hasVideo && (
-              <div className="acts" style={{ marginTop: '1rem' }}>
-                {!service.transcript && <button className="primary" onClick={() => run(serviceApi.transcribe)}>Uitschrijven</button>}
-                {service.transcript && service.candidates.length === 0 && (
-                  <button className="primary" onClick={() => run(serviceApi.analyze)}>Beste momenten zoeken</button>
-                )}
-                {service.transcript && service.candidates.length > 0 && (
-                  <button onClick={() => run(serviceApi.analyze)}>Opnieuw zoeken</button>
-                )}
-                {service.transcript && <button onClick={() => run(serviceApi.transcribe)}>Opnieuw uitschrijven</button>}
+                  onChange={(on) => serviceApi.setSermonOnly(service.id, on).then(setService).catch(fail)}
+                  title="Deze opname is alleen de preek"
+                  says={
+                    <>
+                      Alles telt dan als preek.
+                      {service.sermonOnly === null && service.sermonAlone && (partial
+                        ? ' Staat aan omdat alleen de preek wordt uitgeschreven.'
+                        : ' Staat aan omdat de opname korter is dan drie kwartier.')}
+                      {service.candidates.length > 0 && ' Zoek daarna opnieuw om het mee te laten tellen.'}
+                    </>
+                  }
+                >
+                  Er wordt dan niet gezocht naar welkom, zang en mededelingen. Knipte je de preek er
+                  vooraf zelf al uit, zet dit dan aan: anders houdt de computer het begin en het
+                  einde van de preek voor het welkom en de zegen, en laat die weg.
+                </Option>
+                <div className="acts" style={{ marginTop: '1rem' }}>
+                  {!service.transcript && <button className="primary" onClick={() => run(serviceApi.transcribe)}>Uitschrijven</button>}
+                  {service.transcript && service.candidates.length === 0 && (
+                    <button className="primary" onClick={() => run(serviceApi.analyze)}>Beste momenten zoeken</button>
+                  )}
+                  {service.transcript && service.candidates.length > 0 && (
+                    <button onClick={() => run(serviceApi.analyze)}>Opnieuw zoeken</button>
+                  )}
+                  {service.transcript && <button onClick={() => run(serviceApi.transcribe)}>Opnieuw uitschrijven</button>}
+                </div>
+                {service.transcript && service.analysis && <CostNote analysis={service.analysis} />}
               </div>
             )}
-            {!busy && service.transcript && service.analysis && <CostNote analysis={service.analysis} />}
           </section>
 
           {service.transcript && (
             <Section
               title="De dienst"
-              intro="Luister mee, lees de hele tekst door en knip eruit wat je wilt gebruiken. De balk laat zien waar elk fragment zit en hoe de dienst is opgebouwd."
-              aside={service.candidates.length > 0
-                ? <span className="meta">{chosen.length} gekozen{extra.length > 0 ? ` · ${extra.length} ook gevonden` : ''}</span>
-                : undefined}
+              intro="Luister mee en kies. Een eigen fragment knip je uit de hele tekst."
+              aside={service.candidates.length > 0 ? <span className="meta">{tally}</span> : undefined}
             >
-              <ServiceTimeline service={service} time={time} playing={playing} onPick={jump} />
-              {service.heard && (
-                <p className="meta heard-note">
-                  Alleen de preek is uitgeschreven, van {formatTime(service.heard.start)} tot {formatTime(service.heard.end)}.
-                  De rest van de opname is grijs in de balk.
-                </p>
-              )}
+              <div className="review">
+                {/* The player stays beside the list: listening to the fifth fragment should
+                    not mean scrolling back up to where the sound comes from. */}
+                <div className="review-side">
+                  <ServiceTimeline service={service} time={time} playing={playing} onPick={jump} />
+                  {service.heard && (
+                    <p className="meta heard-note">
+                      Alleen de preek is uitgeschreven, van {formatTime(service.heard.start)} tot {formatTime(service.heard.end)}.
+                      De rest van de opname is grijs in de balk.
+                    </p>
+                  )}
+                  <div className="player">
+                    <video
+                      ref={videoRef}
+                      src={serviceApi.sourceUrl(service.id)}
+                      preload="metadata"
+                      playsInline
+                      controls
+                      onTimeUpdate={(e) => {
+                        setTime(e.currentTarget.currentTime)
+                        stopAtCut(e.currentTarget)
+                      }}
+                    />
+                    <p className="meta" style={{ marginTop: '0.35rem' }}>
+                      {nowPlaying
+                        ? `${nowPlaying.title} speelt · stopt om ${formatTime(until ?? nowPlaying.end)}`
+                        : 'Klik op een balkje hierboven, of op een zin in de tekst.'}
+                    </p>
+                  </div>
+                </div>
 
-              <div className="player">
-                <video
-                  ref={videoRef}
-                  src={serviceApi.sourceUrl(service.id)}
-                  preload="metadata"
-                  playsInline
-                  controls
-                  onTimeUpdate={(e) => {
-                    setTime(e.currentTarget.currentTime)
-                    stopAtCut(e.currentTarget)
-                  }}
-                />
-                <p className="meta" style={{ marginTop: '0.35rem' }}>
-                  {nowPlaying
-                    ? `${nowPlaying.title} speelt · stopt om ${formatTime(until ?? nowPlaying.end)}`
-                    : 'Klik op een balkje hierboven, of op een zin in de tekst.'}
-                </p>
+                <div className="review-main">
+                  <div className="seg tabs">
+                    <button className={tab === 'moments' ? 'on' : ''} onClick={() => setTab('moments')}>
+                      Fragmenten
+                      {service.candidates.length > 0 && <span className="count">{service.candidates.length}</span>}
+                    </button>
+                    <button className={tab === 'text' ? 'on' : ''} onClick={() => setTab('text')}>
+                      Hele tekst
+                      <span className="count">{sentences}</span>
+                    </button>
+                  </div>
+
+                  {tab === 'moments' ? (
+                    <ClipSuggestions
+                      service={service}
+                      playing={playing}
+                      disabled={locked}
+                      onPreview={preview}
+                      onListen={listen}
+                      onChange={changeCandidates}
+                      onOpenClip={onOpenClip}
+                    />
+                  ) : (
+                    <ServiceTranscript
+                      service={service}
+                      video={videoRef}
+                      time={time}
+                      disabled={locked}
+                      onCut={cut}
+                    />
+                  )}
+                </div>
               </div>
-
-              <div className="seg tabs">
-                <button className={tab === 'moments' ? 'on' : ''} onClick={() => setTab('moments')}>
-                  Fragmenten
-                  {service.candidates.length > 0 && <span className="count">{service.candidates.length}</span>}
-                </button>
-                <button className={tab === 'text' ? 'on' : ''} onClick={() => setTab('text')}>
-                  Hele tekst
-                  <span className="count">{sentences}</span>
-                </button>
-              </div>
-
-              {tab === 'moments' ? (
-                <ClipSuggestions
-                  service={service}
-                  playing={playing}
-                  disabled={locked}
-                  onPreview={preview}
-                  onListen={listen}
-                  onChange={changeCandidates}
-                  onOpenClip={onOpenClip}
-                />
-              ) : (
-                <ServiceTranscript
-                  service={service}
-                  video={videoRef}
-                  time={time}
-                  disabled={locked}
-                  onCut={cut}
-                />
-              )}
             </Section>
           )}
 
@@ -888,7 +919,7 @@ function Earlier({ services, disabled, onOpen }: {
           </button>
         ))}
       </div>
-      <p className="hint">Weggooien doe je bij Ruimte vrijmaken, boven in de balk.</p>
+      <p className="hint">Weggooien doe je bij Instellingen, onder Ruimte vrijmaken.</p>
     </div>
   )
 }

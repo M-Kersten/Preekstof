@@ -58,9 +58,8 @@ export default function SubtitleEditor({ segments, currentTime, onChange, onSeek
 
   return (
     <Section
-      step={1}
       title="Ondertitels"
-      intro="De computer verstaat namen en Bijbelteksten niet altijd goed. Klik in een regel om de tekst te verbeteren; met ▶ hoor je precies dat stukje terug."
+      intro="Klik in een regel om hem te verbeteren. Met ▶ hoor je dat stukje terug."
       aside={
         <span className="meta">
           {segments.length} regels

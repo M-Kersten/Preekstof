@@ -36,7 +36,7 @@ export default function StylePanel({ style, onChange, own, onOwn }: Props) {
     return () => window.clearInterval(timer)
   }, [style.highlight])
   return (
-    <Section step={3} title="Stijl van de ondertitels" intro="Wit met een donkere rand leest bijna altijd het best.">
+    <Section title="Hoe de ondertitels eruitzien" intro="Wit met een donkere rand leest bijna altijd het best.">
       <HouseStyle own={own} what="zijn eigen ondertitels" onOwn={onOwn} />
       <div className="specimen">
         <span

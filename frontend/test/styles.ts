@@ -50,12 +50,12 @@ if (/(?:^|\})\s*\.bar\s*\{/m.test(css)) {
 
 /**
  * The header holds two kinds of button that must never look alike: the switch between the
- * two workspaces, and the two panels that open on top of your work. They used to share one
- * style, and nobody could tell from the bar which of the four would change the page and
+ * two workspaces, and the Instellingen menu whose items open on top of your work. They used
+ * to share one style, and nobody could tell from the bar which would change the page and
  * which would open a window. Each kind states its own fill and border, so a change to one
  * cannot quietly restyle the other.
  */
-const KINDS = ['.appbar .pages button', '.appbar .tools button']
+const KINDS = ['.appbar .pages button', '.settings-open']
 
 for (const kind of KINDS) {
   const body = ruleBody(kind)

@@ -52,9 +52,9 @@ export default function ClipSuggestions({ service, playing, disabled, onPreview,
             {opensRest && (
               <div className="also">
                 <button className="bare" onClick={() => setShowRest(!showRest)} aria-expanded={showRest}>
-                  {showRest ? '▾' : '▸'} Ook gevonden, niet gekozen ({rest.length})
+                  {showRest ? '▾' : '▸'} Ook gevonden, niet voorgesteld ({rest.length})
                 </button>
-                <span className="meta">Deze momenten zijn wel voorgesteld, maar een ander moment was sterker.</span>
+                <span className="meta">Wel gevonden, maar een ander moment was sterker.</span>
               </div>
             )}
             <article

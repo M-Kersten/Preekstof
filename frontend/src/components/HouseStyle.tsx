@@ -13,8 +13,8 @@ export default function HouseStyle({ own, what, onOwn }: Props) {
     <div className="house-style">
       <p className="hint">
         {own
-          ? `Deze clip houdt ${what} voor zichzelf. Je andere clips merken niets van wat je hier verandert.`
-          : `Geldt voor al je clips die nog niet gemaakt zijn, en voor elke nieuwe clip.`}
+          ? `Deze clip houdt ${what} voor zichzelf. Je andere clips merken hier niets van.`
+          : 'Geldt voor elke clip die nog niet gemaakt is.'}
       </p>
       <label className="check">
         <input type="checkbox" checked={own} onChange={(e) => onOwn(e.target.checked)} />

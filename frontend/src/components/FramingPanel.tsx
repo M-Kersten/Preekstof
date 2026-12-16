@@ -5,6 +5,7 @@ import { MAX_ZOOM, canPan, clampCrop, cropGeometry, defaultCrop, minZoom } from 
 /** Past this enlargement the picture goes soft. Just above the 2.7 that caps the automatic zoom in tracking.py, so a plain 9:16 cut from 720p does not warn. */
 const SOFT = 2.75
 import { cropAt } from '../track'
+import Explain from './Explain'
 import Section from './Section'
 
 interface Props {
@@ -105,9 +106,8 @@ export default function FramingPanel({
 
   return (
     <Section
-      step={2}
       title="Beeldkader"
-      intro="Een staande video toont maar een deel van het brede beeld. Laat het kader de spreker volgen, of zet het zelf op de goede plek."
+      intro="Laat het kader de spreker volgen, of zet het zelf op de goede plek."
     >
       <div className="seg framing-pick">
         <button className={following ? '' : 'on'} onClick={() => onFollow(false)} disabled={searching}>
@@ -193,10 +193,16 @@ export default function FramingPanel({
             : '.'}
         </p>
       )}
-      <p className="hint">
-        Het donkere deel valt weg. Met de zoom-schuif snijd je verder in, of laat je het hele beeld zien met zwarte balken.
-        {following && ' Links en rechts gaat op de spreker; omhoog en omlaag sleep je zelf.'}
-      </p>
+      <div className="hint">
+        <span className="says">
+          Het donkere deel valt weg.
+          {following && ' Links en rechts gaat op de spreker; omhoog en omlaag sleep je zelf.'}
+        </span>
+        <Explain>
+          Met de zoom-schuif snijd je verder in, of laat je het hele beeld zien met zwarte balken.
+          Herstel zet het kader terug in het midden.
+        </Explain>
+      </div>
       <div className="enhance-row">
         <label className="check">
           <input type="checkbox" checked={enhance} onChange={(e) => onEnhance(e.target.checked)} />
@@ -210,7 +216,7 @@ export default function FramingPanel({
               : corrected === 'nothing'
                 ? 'Deze opname gebruikt het hele bereik al, dus er verandert niets. '
                 : 'Een vlak, grijzig beeld wordt weer echt zwart en wit, met iets meer kleur. '}
-          Geldt voor al je clips die nog niet gemaakt zijn, en voor elke nieuwe clip.
+          Geldt voor elke clip die nog niet gemaakt is.
         </p>
       </div>
     </Section>

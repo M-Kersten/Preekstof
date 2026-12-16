@@ -1,6 +1,8 @@
 import { useRef, useState } from 'react'
 import { serviceApi, type Service, type TimeRange } from '../api'
 import { formatTime, parseTime } from '../subtitleLayout'
+import Explain from './Explain'
+import Option from './Option'
 
 const SHORTEST = 60 // seconds; the app refuses less, so the buttons never ask for it
 const BEFORE_END = 5 // seconds heard before the end when it is checked
@@ -97,11 +99,16 @@ export default function SermonPart({ service, startOpen, wait, onWait, onChange,
       </summary>
       {open && (
         <div className="body">
-          <p className="hint">
-            Uitschrijven is het langste wachten, en buiten de preek zit zelden een clip. Zoek in de
-            speler waar de preek begint en klik op <strong>Preek begint hier</strong>. Doe hetzelfde
-            voor het einde. De computer luistert dan alleen naar dat deel.
-          </p>
+          <div className="hint">
+            <span className="says">
+              Zoek in de speler waar de preek begint en klik op <strong>Preek begint hier</strong>.
+              Doe hetzelfde voor het einde.
+            </span>
+            <Explain>
+              Uitschrijven is het langste wachten, en buiten de preek zit zelden een clip. De
+              computer luistert dan alleen naar het deel dat je aanwijst.
+            </Explain>
+          </div>
           <div className="player">
             <video
               ref={video}
@@ -161,13 +168,12 @@ export default function SermonPart({ service, startOpen, wait, onWait, onChange,
               {' '}Klik op <strong>Opnieuw uitschrijven</strong> om dit deel te nemen. Clips die je al maakte blijven staan.
             </p>
           )}
-          <label className="choice">
-            <input type="checkbox" checked={wait} onChange={(e) => onWait(e.target.checked)} />
-            <span>
-              <strong>Voortaan eerst hierop wachten</strong>
-              <span className="meta"> · een nieuwe opname wordt dan pas uitgeschreven als je hebt aangewezen waar de preek zit.</span>
-            </span>
-          </label>
+          <Option
+            checked={wait}
+            onChange={onWait}
+            title="Voortaan eerst hierop wachten"
+            says="Een nieuwe opname wordt dan pas uitgeschreven als je de preek hebt aangewezen."
+          />
         </div>
       )}
     </details>

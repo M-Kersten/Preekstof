@@ -119,7 +119,7 @@ samenvatting, reden, de openingszin apart, een waarschuwing als die openingszin
 terugverwijst, en een stuk transcript. Daaruit kiest hij er drie tot zes, op volgorde,
 met per voorstel één zin waarom het het wel of niet werd.
 
-Afvallers worden niet weggegooid. Ze staan onder "Ook gevonden, niet gekozen", met de
+Afvallers worden niet weggegooid. Ze staan onder "Ook gevonden, niet voorgesteld", met de
 reden erbij. Ben je het er niet mee eens, dan pak je ze alsnog.
 
 ## Waarom het er zo weinig zijn

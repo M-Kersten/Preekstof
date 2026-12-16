@@ -15,7 +15,7 @@ export default function Section({ step, title, intro, aside, className, children
     <section className={`card ${className ?? ''}`}>
       <header>
         {step !== undefined && <span className="step">{String(step).padStart(2, '0')}</span>}
-        <div style={{ flex: 1 }}>
+        <div className="titles">
           <h2>{title}</h2>
           {intro && <p className="intro">{intro}</p>}
         </div>

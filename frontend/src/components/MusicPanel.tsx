@@ -1,5 +1,6 @@
 import { useCallback, useEffect, useRef, useState } from 'react'
 import { api, type MusicFile, type MusicSettings } from '../api'
+import Explain from './Explain'
 import Section from './Section'
 
 interface Props {
@@ -93,6 +94,13 @@ export default function MusicPanel({ music, onChange }: Props) {
   const [busy, setBusy] = useState(false)
   const [error, setError] = useState<string | null>(null)
   const { playing, share, broken, listen, stop } = useListen()
+  // The whole library only while somebody is choosing; the rest of the time one line says
+  // what is under the clip. Two dozen tracks stacked were longer than the window.
+  const [browsing, setBrowsing] = useState(false)
+  const browse = (open: boolean) => {
+    if (!open) stop()
+    setBrowsing(open)
+  }
 
   const load = () => api.music().then(setFiles).catch(() => setFiles([]))
   useEffect(() => {
@@ -152,6 +160,7 @@ export default function MusicPanel({ music, onChange }: Props) {
   const gone = on && files.length > 0 && !files.some((f) => f.file === music.file)
   const library = files.filter((f) => f.library)
   const own = files.filter((f) => !f.library)
+  const current = files.find((f) => f.file === music.file)
 
   const row = (f: MusicFile) => {
     const chosen = music.file === f.file
@@ -198,33 +207,42 @@ export default function MusicPanel({ music, onChange }: Props) {
 
   return (
     <Section
-      step={5}
       title="Muziek"
-      intro="Zet er een rustige track onder als je wilt. De stem blijft leidend: zodra er gepraat wordt gaat de muziek automatisch zachter."
+      intro="Een rustige track eronder, als je wilt. Zodra er gesproken wordt gaat de muziek vanzelf zachter."
     >
       <ul className="music-list" role="radiogroup" aria-label="Muziek onder de clip">
-        <li className={`music-track${on ? '' : ' on'}`}>
-          <span className="music-play none" aria-hidden="true" />
-          <button className="music-pick" role="radio" aria-checked={!on} onClick={() => choose('')}>
-            <span className="music-name">Geen muziek</span>
-            <span className="meta">Alleen de stem</span>
-          </button>
-          {!on && <span className="music-chosen">Gekozen</span>}
-        </li>
-        {library.length > 0 && <li className="music-group" role="presentation">Standaard</li>}
-        {library.map(row)}
-        {own.length > 0 && <li className="music-group" role="presentation">Eigen muziek</li>}
-        {own.map(row)}
-        <li className="music-track music-add">
-          <label>
-            <span className="music-play plus" aria-hidden="true">+</span>
-            <span className="music-name">{busy ? 'Bezig met toevoegen…' : 'Eigen muziek toevoegen'}</span>
-            <span className="meta">mp3, m4a, wav, aac of ogg</span>
-            <input type="file" accept="audio/*,.mp3,.m4a,.wav,.aac,.ogg" disabled={busy}
-                   onChange={(e) => e.target.files?.[0] && add(e.target.files[0])} />
-          </label>
-        </li>
+        {(browsing || !current) && (
+          <li className={`music-track${on ? '' : ' on'}`}>
+            <span className="music-play none" aria-hidden="true" />
+            <button className="music-pick" role="radio" aria-checked={!on} onClick={() => choose('')}>
+              <span className="music-name">Geen muziek</span>
+              <span className="meta">Alleen de stem</span>
+            </button>
+            {!on && <span className="music-chosen">Gekozen</span>}
+          </li>
+        )}
+        {!browsing && current && row(current)}
+        {browsing && (
+          <>
+            {library.length > 0 && <li className="music-group" role="presentation">Standaard</li>}
+            {library.map(row)}
+            {own.length > 0 && <li className="music-group" role="presentation">Eigen muziek</li>}
+            {own.map(row)}
+            <li className="music-track music-add">
+              <label>
+                <span className="music-play plus" aria-hidden="true">+</span>
+                <span className="music-name">{busy ? 'Bezig met toevoegen…' : 'Eigen muziek toevoegen'}</span>
+                <span className="meta">mp3, m4a, wav, aac of ogg</span>
+                <input type="file" accept="audio/*,.mp3,.m4a,.wav,.aac,.ogg" disabled={busy}
+                       onChange={(e) => e.target.files?.[0] && add(e.target.files[0])} />
+              </label>
+            </li>
+          </>
+        )}
       </ul>
+      <button className="small music-more" aria-expanded={browsing} onClick={() => browse(!browsing)}>
+        {browsing ? 'Klaar met kiezen' : `${on ? 'Andere muziek' : 'Muziek kiezen'} · ${files.length} nummers`}
+      </button>
 
       {on && (
         <div className="fields music-settings">
@@ -253,11 +271,19 @@ export default function MusicPanel({ music, onChange }: Props) {
         </div>
       )}
       {error && <div className="error" style={{ marginTop: '0.7rem', marginBottom: 0 }}>{error}</div>}
-      <p className="hint">
-        {on
-          ? `Met ▶ hoor je de eerste ${FRAGMENT} seconden, zo begint de muziek ook onder je clip. Op het volume en het zachter worden onder de stem hoor je hem pas in de gemaakte video.`
-          : 'Gebruik alleen muziek waarvan je de rechten hebt. Instagram en YouTube halen video’s met beschermde muziek weg.'}
-      </p>
+      {on ? (
+        <div className="hint">
+          <span className="says">Met ▶ hoor je hoe de muziek onder je clip begint.</span>
+          <Explain>
+            Je hoort de eerste {FRAGMENT} seconden. Het volume en het zachter worden onder de stem hoor
+            je pas in de gemaakte video.
+          </Explain>
+        </div>
+      ) : (
+        <p className="hint">
+          Gebruik alleen muziek waarvan je de rechten hebt. Instagram en YouTube halen video’s met beschermde muziek weg.
+        </p>
+      )}
     </Section>
   )
 }

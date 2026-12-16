@@ -18,6 +18,21 @@ const IDLE: RenderStatus = { status: 'idle', progress: 0, message: '', error: nu
 const RATIOS: Record<ShapeKey, string> = { '9x16': '9:16', '4x5': '4:5', '1x1': '1:1' }
 const STORAGE_KEY = 'project'
 const CLEAN = { transcript: false, style: false, crop: false, music: false, watermark: false }
+const TAB_KEY = 'clipTab'
+
+/**
+ * What can be changed about a clip, in four piles beside the preview. Stacked under each
+ * other they made a page six screens long, with the music list alone longer than the window;
+ * side by side only the pile you are working on is in the way.
+ */
+const TABS = [
+  { key: 'text', label: 'Ondertitels' },
+  { key: 'picture', label: 'Beeld' },
+  { key: 'style', label: 'Stijl' },
+  { key: 'music', label: 'Muziek' },
+] as const
+type Tab = (typeof TABS)[number]['key']
+const isTab = (value: string | null): value is Tab => TABS.some((t) => t.key === value)
 
 interface Props {
   /** Project to open (for example a clip cut from a full service). */
@@ -60,6 +75,16 @@ export default function ClipEditor({ projectId, onProjectChange }: Props) {
   const [corrected, setCorrected] = useState<'measuring' | 'nothing' | 'yes'>('measuring')
   const previewRef = useRef<PreviewHandle>(null)
   const dirty = useRef({ ...CLEAN })
+  // Kept for the length of the visit: whoever is fixing the style of one clip usually goes on
+  // to fix the next.
+  const [tab, setTab] = useState<Tab>(() => {
+    const held = heldForNow(TAB_KEY)
+    return isTab(held) ? held : 'text'
+  })
+  const pickTab = (next: Tab) => {
+    setTab(next)
+    holdForNow(TAB_KEY, next)
+  }
 
   const fail = (e: unknown) => {
     if (e instanceof ApiError && e.offline) {
@@ -413,10 +438,13 @@ export default function ClipEditor({ projectId, onProjectChange }: Props) {
 
   return (
     <div>
-      <header className="page-head">
-        <h1>Losse clip</h1>
-        <p>Kies een fragment, verbeter de ondertitels, bepaal het beeldkader en maak de video. Links zie je steeds hoe het resultaat eruitziet.</p>
-      </header>
+      {/* With a clip open, its own name stands on the bar below; the explanation is for an empty page. */}
+      {!hasVideo && (
+        <header className="page-head">
+          <h1>Losse clip</h1>
+          <p>Kies een fragment, verbeter de ondertitels, bepaal het beeldkader en maak de video. Links zie je steeds hoe het resultaat eruitziet.</p>
+        </header>
+      )}
 
       {offline && <div className="offline">Geen verbinding met de app. Staat het zwarte venster nog open? Zodra het weer draait gaat dit vanzelf verder.</div>}
       {error && <div className="error">{error}</div>}
@@ -516,7 +544,23 @@ export default function ClipEditor({ projectId, onProjectChange }: Props) {
               onStopTranscribe={stopTranscribe}
             />
           </div>
-          <div>
+          <div className="clip-side">
+            <div className="seg tabs clip-tabs" role="tablist" aria-label="Wat je aan de clip verandert">
+              {TABS.map((t) => (
+                <button
+                  key={t.key}
+                  role="tab"
+                  aria-selected={tab === t.key}
+                  className={tab === t.key ? 'on' : ''}
+                  onClick={() => pickTab(t.key)}
+                >
+                  {t.label}
+                  {t.key === 'music' && music.file && <span className="count">aan</span>}
+                </button>
+              ))}
+            </div>
+            {tab === 'text' && (
+            <>
             <SubtitleEditor segments={segments} currentTime={currentTime} onChange={changeSegments} onSeek={(t) => previewRef.current?.seek(t)}>
               <WordSuggestions projectId={project.id} savedAt={transcriptSavedAt} />
             </SubtitleEditor>
@@ -530,6 +574,9 @@ export default function ClipEditor({ projectId, onProjectChange }: Props) {
               onSuggest={suggestHook}
               onPlay={(start, end) => previewRef.current?.playHook(start, end)}
             />
+            </>
+            )}
+            {tab === 'picture' && (
             <FramingPanel
               sourceUrl={api.sourceUrl(project.id)}
               sourceInfo={project.sourceInfo!}
@@ -550,11 +597,16 @@ export default function ClipEditor({ projectId, onProjectChange }: Props) {
               picture={picture}
               onEnhance={changeEnhance}
             />
+            )}
+            {tab === 'style' && (
+            <>
             <StylePanel style={style} onChange={changeStyle}
                         own={(project.own ?? []).includes('style')} onOwn={(own) => keepOwn('style', own)} />
             <LogoPanel watermark={watermark} onChange={changeWatermark}
                        own={(project.own ?? []).includes('watermark')} onOwn={(own) => keepOwn('watermark', own)} />
-            <MusicPanel music={music} onChange={changeMusic} />
+            </>
+            )}
+            {tab === 'music' && <MusicPanel music={music} onChange={changeMusic} />}
           </div>
         </div>
       )}

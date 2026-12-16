@@ -87,7 +87,7 @@ Opnames en werkbestanden blijven staan tot iemand ze weggooit. In `config.env` s
 Bij het starten ruimt de app alles op wat ouder is dan dat aantal weken. Zet je er `0`, dan
 ruimt hij niets automatisch op.
 
-Met de hand: **Ruimte vrijmaken**, boven in de balk. Daar staat per dienst hoeveel er ligt, en
+Met de hand: **Instellingen → Ruimte vrijmaken**, boven in de balk. Daar staat per dienst hoeveel er ligt, en
 je gooit een dienst of alleen de opname eruit. De uitgeschreven tekst en de gemaakte clips
 kun je apart houden, omdat daar het werk in zit.
 

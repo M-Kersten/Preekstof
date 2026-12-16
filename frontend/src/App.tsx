@@ -7,6 +7,7 @@ import ClipEditor from './components/ClipEditor'
 import Mishap from './components/Mishap'
 import Outdated from './components/Outdated'
 import ServiceView from './components/ServiceView'
+import SettingsMenu from './components/SettingsMenu'
 import ProofPanel from './components/ProofPanel'
 import StoragePanel from './components/StoragePanel'
 import SystemCheck from './components/SystemCheck'
@@ -28,25 +29,6 @@ const ClipIcon = () => (
   <svg width="17" height="17" viewBox="0 0 17 17" fill="none" aria-hidden="true">
     <rect x="4.6" y="1.4" width="7.8" height="14.2" rx="1.6" stroke="currentColor" strokeWidth="1.4" />
     <path d="m7.5 6.2 3.2 2.3-3.2 2.3z" fill="currentColor" />
-  </svg>
-)
-
-/** Sliders: what you set once for the church and then leave alone. */
-const BrandIcon = () => (
-  <svg width="16" height="16" viewBox="0 0 16 16" fill="none" aria-hidden="true">
-    <path d="M2 4.6h12M2 11.4h12" stroke="currentColor" strokeWidth="1.4" strokeLinecap="round" />
-    <circle cx="5.8" cy="4.6" r="1.9" fill="currentColor" />
-    <circle cx="10.4" cy="11.4" r="1.9" fill="currentColor" />
-  </svg>
-)
-
-/** A bin: making room on the disk. */
-const TidyIcon = () => (
-  <svg width="16" height="16" viewBox="0 0 16 16" fill="none" aria-hidden="true">
-    <path d="M2.6 4.3h10.8M6.2 4.3V3c0-.4.3-.8.7-.8h2.2c.4 0 .7.4.7.8v1.3"
-          stroke="currentColor" strokeWidth="1.4" strokeLinecap="round" />
-    <path d="M4 4.3h8l-.6 8.4c0 .6-.5 1.1-1.1 1.1H5.7c-.6 0-1.1-.5-1.1-1.1z"
-          stroke="currentColor" strokeWidth="1.4" strokeLinejoin="round" />
   </svg>
 )
 
@@ -151,34 +133,16 @@ export default function App() {
 
         <SystemCheck onProve={() => setProving(true)} />
 
-        {/* Things that open on top of your work and close again. Outlined, never filled, so
-            they cannot be mistaken for the page you are on. */}
-        <div className="tools">
-          <button
-            aria-haspopup="dialog"
-            title="De gegevens van de kerk, de woorden die hier vallen en het eindscherm achter elke video"
-            onClick={() => {
-              setBrandTab('church')
-              setBranding(true)
-            }}
-          >
-            <BrandIcon /> <span>Merk instellen</span>
-          </button>
-          <button
-            aria-haspopup="dialog"
-            title="Kijken wat de opnames op de schijf innemen, en oude weggooien"
-            onClick={() => setTidying(true)}
-          >
-            <TidyIcon /> <span>Ruimte vrijmaken</span>
-          </button>
-          <button
-            className="bare small"
-            title="De stappen van het begin nog eens langslopen"
-            onClick={() => setupApi.reopen().then(setSetup).catch(() => undefined)}
-          >
-            Instellen opnieuw
-          </button>
-        </div>
+        {/* Things that open on top of your work and close again, folded into one menu:
+            none of them is what you came to do on a Sunday. */}
+        <SettingsMenu
+          onBrand={() => {
+            setBrandTab('church')
+            setBranding(true)
+          }}
+          onTidy={() => setTidying(true)}
+          onAgain={() => setupApi.reopen().then(setSetup).catch(() => undefined)}
+        />
       </header>
       <main className="page">
         <Outdated />

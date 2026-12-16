@@ -3,7 +3,7 @@ import { api, type Health, type UpdateState } from '../api'
 import Report from './Report'
 import UpdateRow from './UpdateRow'
 
-/** Shows whether the app has everything it needs. Opens by itself when something is wrong. */
+/** Shows whether the app has everything it needs. A red dot when something is not. */
 export default function SystemCheck({ onProve }: { onProve: () => void }) {
   const [report, setReport] = useState<Health | null>(null)
   const [update, setUpdate] = useState<UpdateState | null>(null)
@@ -25,11 +25,10 @@ export default function SystemCheck({ onProve }: { onProve: () => void }) {
     const load = () =>
       api
         .health()
-        .then((r) => {
-          if (!alive) return
-          setReport(r)
-          if (!r.ok) setOpen(true)
-        })
+        // It no longer opens by itself. Opening on every start covered the page with a
+        // list of green rows around the one red one, and the red dot on the button says
+        // the same thing without getting in the way.
+        .then((r) => alive && setReport(r))
         .catch(() => alive && setReport(null))
     load()
     api.update().then((u) => alive && setUpdate(u)).catch(() => undefined)

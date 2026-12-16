@@ -45,7 +45,7 @@ export default function LogoPanel({ watermark, onChange, own, onOwn }: Props) {
   const set = <K extends keyof Watermark>(key: K, value: Watermark[K]) => onChange({ ...watermark, [key]: value })
   const on = Boolean(watermark.file)
   return (
-    <Section step={4} title="Logo in beeld" intro="Een klein logo in de hoek maakt de video herkenbaar, ook als iemand hem doorstuurt.">
+    <Section title="Logo in beeld" intro="Maakt de video herkenbaar, ook als iemand hem doorstuurt.">
       <HouseStyle own={own} what="zijn eigen logo" onOwn={onOwn} />
       <div className="logos">
         <button type="button" className={`plain ${on ? '' : 'on'}`} onClick={() => set('file', '')}>geen</button>

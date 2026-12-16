@@ -2,6 +2,7 @@ import { useEffect, useState } from 'react'
 import { ApiError, serviceApi, type StationServices as Listing } from '../api'
 import { openBrand } from '../church'
 import { minutes, said } from '../serviceTimes'
+import Explain from './Explain'
 import Still from './Still'
 
 interface Props {
@@ -62,11 +63,14 @@ export default function StationServices({ station, disabled, onPick }: Props) {
       <div className="station empty-station">
         <div>
           <strong>Je diensten hier laten staan?</strong>
-          <p className="hint">
-            Vul het nummer van je kerk op Kerkdienstgemist in, dan staan de diensten van je eigen
-            kerk hier klaar en hoef je er niet meer heen. Het nummer staat in het adres van de
-            pagina van je kerk: <span className="tc">kerkdienstgemist.nl/stations/<strong>1341</strong></span>.
-          </p>
+          <div className="hint">
+            <span className="says">Vul het nummer van je kerk op Kerkdienstgemist in, dan staan jullie diensten hier klaar.</span>
+            <Explain label="Waar vind ik dat?">
+              Het nummer staat in het adres van de pagina van je kerk:{' '}
+              <span className="tc">kerkdienstgemist.nl/stations/<strong>1341</strong></span>. Daarna
+              hoef je er niet meer heen.
+            </Explain>
+          </div>
         </div>
         <div className="row">
           <button className="small" onClick={() => openBrand('church')}>Nummer instellen</button>

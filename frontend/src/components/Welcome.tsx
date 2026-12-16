@@ -385,7 +385,7 @@ export default function Welcome({ state, onDone }: Props) {
               </p>
               <p className="aside">
                 Uitschrijven duurt even. Laat het zwarte venster gewoon openstaan. Het eindscherm
-                en de ondertitels regel je later onder Merk instellen.
+                en de ondertitels regel je later onder Instellingen, bij Merk instellen.
               </p>
               <div className="acts">
                 <button className="primary" disabled={busy}

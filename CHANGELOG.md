@@ -3,6 +3,25 @@
 Per versie, in gewone taal. Welke versie jij draait staat onderin het paneel dat opengaat
 als je in de balk op **Alles gereed** klikt.
 
+## 0.18.0 — pilot
+
+**Een rustiger scherm.** Er stond veel tegelijk in beeld. De drie knoppen rechts in de balk
+zitten nu samen onder **Instellingen**, en de systeemcontrole gaat niet meer vanzelf open.
+
+Bij een hele dienst klapt de kaart van de dienst in tot één regel zodra er fragmenten zijn.
+Daar staan **Instellingen** en **Andere dienst kiezen**. De tijdlijn en de speler blijven links
+in beeld terwijl je rechts door de fragmenten scrolt.
+
+Bij een losse clip staan de panelen in vier tabbladen: **Ondertitels**, **Beeld**, **Stijl** en
+**Muziek**. De app onthoudt welk tabblad open stond. De muzieklijst klapt in tot het nummer dat
+je koos, en op een laag scherm wordt het voorbeeld kleiner zodat de knoppen eronder te zien
+blijven.
+
+Elke optie zegt in één regel wat hij doet. Waarom, staat achter **Uitleg**.
+
+Wat de zoektocht aanraadt heet nu **voorgesteld**. De rest staat onder **Ook gevonden, niet
+voorgesteld**.
+
 ## 0.17.0 — pilot
 
 **Een omslag bij elke clip.** Elk platform laat één stilstaand beeld zien voordat de video

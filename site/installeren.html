@@ -1,0 +1,157 @@
+<!doctype html>
+<html lang="nl">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Preekstof installeren</title>
+  <meta name="description" content="Zo zet je Preekstof op een computer met Windows of een Mac, en wat je de eerste keer tegenkomt.">
+  <link rel="icon" type="image/svg+xml" href="icon.svg">
+  <link rel="stylesheet" href="site.css">
+</head>
+<body>
+  <a class="skip" href="#inhoud">Naar de inhoud</a>
+  <header class="top">
+    <div class="wrap">
+      <a class="brand" href="index.html"><img src="icon.svg" alt="" width="30" height="30">Preekstof</a>
+      <nav aria-label="Site">
+        <a class="wide" href="index.html#hoe">Zo werkt het</a>
+        <a href="installeren.html" aria-current="page">Installeren</a>
+        <a class="pill" href="index.html#downloaden">Download</a>
+      </nav>
+    </div>
+  </header>
+
+  <div class="started" id="started" role="status" hidden>
+    <div class="wrap">
+      <p><strong>Je download begint.</strong> <code></code> komt in je map Downloads. Begint hij niet vanzelf? <a href="index.html#downloaden">Klik hier</a>.</p>
+    </div>
+  </div>
+
+  <main id="inhoud">
+    <div class="page-head">
+      <div class="wrap">
+        <h1>Preekstof installeren</h1>
+        <p>Alles wat Preekstof nodig heeft zit in de download. Installeren en dubbelklikken is genoeg; de eerste keer vraagt je computer of hij het vertrouwt.</p>
+      </div>
+    </div>
+
+    <section id="stappen">
+      <div class="wrap">
+        <h2>Zo zet je het op je computer</h2>
+        <div class="switch" role="tablist" aria-label="Kies je computer">
+          <button type="button" role="tab" id="tab-windows" data-tab="windows" aria-controls="voor-windows" aria-selected="true">Windows</button>
+          <button type="button" role="tab" id="tab-mac" data-tab="mac" aria-controls="voor-mac" aria-selected="false" tabindex="-1">Mac</button>
+        </div>
+
+        <ol class="steps" id="voor-windows" role="tabpanel" aria-labelledby="tab-windows" tabindex="0">
+          <li>
+            <h3>Download Preekstof voor Windows</h3>
+            <p>Het bestand heet <code>Preekstof-Setup.exe</code> en komt in je map Downloads.</p>
+          </li>
+          <li>
+            <h3>Dubbelklik op <code>Preekstof-Setup.exe</code></h3>
+            <p>Staat er een blauw venster met <em>Windows heeft uw pc beveiligd</em>? Dat komt doordat Preekstof nieuw is voor Microsoft. Klik op <em>Meer info</em> en daarna op <em>Toch uitvoeren</em>. Dit gebeurt één keer.</p>
+            <div class="shots" aria-hidden="true">
+              <div class="shot smartscreen">
+                <div class="big">Windows heeft uw pc beveiligd</div>
+                <div>Microsoft Defender SmartScreen heeft voorkomen dat een niet-herkende app werd gestart. Als u deze app uitvoert, loopt uw pc mogelijk risico.</div>
+                <div style="margin-top:0.5rem"><u class="click">Meer info</u></div>
+                <div class="buttons"><span class="btn">Niet uitvoeren</span></div>
+              </div>
+              <div class="shot smartscreen">
+                <div class="big">Windows heeft uw pc beveiligd</div>
+                <div>App: Preekstof-Setup.exe<br>Uitgever: Onbekende uitgever</div>
+                <div class="buttons"><span class="btn click above">Toch uitvoeren</span><span class="btn">Niet uitvoeren</span></div>
+              </div>
+            </div>
+            <p class="tip">Krijg je een grijs venster <em>Open bestand, beveiligingswaarschuwing</em>, klik dan op <em>Uitvoeren</em>.</p>
+          </li>
+          <li>
+            <h3>Volg de installatie</h3>
+            <p>Een paar keer <em>Volgende</em>, en Preekstof staat in het Startmenu. Een wachtwoord van de beheerder is niet nodig: Preekstof installeert alleen voor jou. Wil je hem ook op het bureaublad, zet dan het vinkje bij de snelkoppeling.</p>
+          </li>
+        </ol>
+
+        <ol class="steps" id="voor-mac" role="tabpanel" aria-labelledby="tab-mac" tabindex="0" hidden>
+          <li>
+            <h3>Download Preekstof voor de Mac</h3>
+            <p>Met een Apple-chip is het <code>Preekstof.dmg</code>. Met een Intel-processor is het een zip: pak hem uit, zet de map <code>Preekstof</code> bijvoorbeeld in Documenten en dubbelklik op <code>start.command</code>. Ga dan door bij stap 3, die gaat dan over start.command.</p>
+          </li>
+          <li>
+            <h3>Sleep Preekstof naar Programma's</h3>
+            <p>Dubbelklik op <code>Preekstof.dmg</code>. Er gaat een venster open met Preekstof en de map Programma's; sleep Preekstof erheen. Daarna mag het venster dicht.</p>
+          </li>
+          <li>
+            <h3>Open Preekstof</h3>
+            <p>Je vindt Preekstof in Programma's en in Launchpad. De eerste keer houdt de Mac het tegen, omdat Preekstof niet uit de App Store komt. Klik op <em>Gereed</em>. Open dan <em>Systeeminstellingen</em>, ga naar <em>Privacy en beveiliging</em> en scrol helemaal naar beneden. Bij de melding over Preekstof klik je op <em>Open toch</em> en bevestig je met je wachtwoord of vingerafdruk.</p>
+            <div class="shots" aria-hidden="true">
+              <div class="shot macdialog">
+                <div class="icon"><img src="icon.svg" alt=""></div>
+                <b>“Preekstof” niet geopend</b>
+                <div>Apple kan niet controleren of “Preekstof” vrij is van malware.</div>
+                <div class="buttons"><span class="btn blue click inside">Gereed</span><span class="btn">Verplaats naar prullenmand</span></div>
+              </div>
+              <div class="shot macsettings">
+                <div class="side"><span>Algemeen</span><span>Weergave</span><span class="on">Privacy en beveiliging</span><span>Bureaublad</span></div>
+                <div class="pane">
+                  <b>Beveiliging</b>
+                  <div class="row"><span>“Preekstof” is geblokkeerd om je Mac te beschermen.</span><span class="btn click above">Open toch</span></div>
+                </div>
+              </div>
+            </div>
+            <p class="tip">Op macOS 14 gaat het sneller: houd de Control-toets ingedrukt, klik op Preekstof, kies <em>Open</em> en daarna nog een keer <em>Open</em>. Daarna opent Preekstof gewoon, uit Programma's of het Dock.</p>
+          </li>
+        </ol>
+      </div>
+    </section>
+
+    <section id="eerste-keer">
+      <div class="wrap">
+        <h2>De eerste keer</h2>
+        <div class="parts">
+          <div>
+            <h3>Een eigen venster</h3>
+            <p>Na een paar tellen staat de app er en loopt hij met je door wat hij nodig heeft: de naam van de kerk en de sleutel voor Claude. Op de achtergrond komt intussen het spraakmodel binnen, zo'n 460 MB; daarna werkt het uitschrijven ook zonder internet.</p>
+            <p>Met de zip opent Preekstof in je browser, met een zwart venster ernaast dat open moet blijven zolang je werkt.</p>
+          </div>
+          <div>
+            <h3>Doe de proef</h3>
+            <p>Rechtsboven in de app staat of alles gereed is. Klik erop en kies <em>Doe de proef</em>: in een halve minuut maakt Preekstof een testclip, en dan weet je voor zondag dat deze computer het kan.</p>
+          </div>
+          <div>
+            <h3>Je eigen werk staat apart</h3>
+            <p>Diensten, clips, logo en huisstijl staan in de map <code>Preekstof</code> in je persoonlijke map. De app mag je dus gerust opnieuw installeren of verwijderen; je werk blijft staan.</p>
+          </div>
+          <div>
+            <h3>Bijwerken</h3>
+            <p>Komt er een nieuwe versie, dan staat er bovenin de app <em>nieuwe versie</em>. Haal hem op en installeer hem over de oude heen. Met de zip is het <em>Bijwerken</em> en daarna <em>Nu opnieuw starten</em>.</p>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <section id="nodig">
+      <div class="wrap">
+        <h2>Wat je nodig hebt</h2>
+        <p>Minstens 8 GB werkgeheugen en 5 GB vrije ruimte; de clips zelf nemen daarna weinig plek in. Welke Windows of macOS het moet zijn, staat bij <a href="index.html#downloaden">downloaden</a>. Een snelle computer is fijn, nodig is hij niet: een dienst van anderhalf uur uitschrijven kost op een gewone laptop een half uur tot een uur.</p>
+      </div>
+    </section>
+
+    <section id="hulp">
+      <div class="wrap">
+        <h2>Loopt er iets vast?</h2>
+        <p>Start Preekstof niet, dan zegt het venster in gewone woorden wat er misging en waar het logboek staat. Met de zip staat dat in het zwarte venster.</p>
+        <p>Kom je er niet uit, open dan in de app het paneel rechtsboven en klik op <em>Melding opslaan</em>. Dat bestand vertelt wie je helpt wat er op jouw computer gebeurde, zonder de opnames of teksten van jullie diensten. Stuur het mee in een mail naar <a href="mailto:info@merijnkersten.nl">info@merijnkersten.nl</a>.</p>
+      </div>
+    </section>
+  </main>
+
+  <footer>
+    <div class="wrap">
+      <p>Preekstof is een gratis project van Merijn Kersten, begonnen in de Nieuwe Kerk Utrecht. Broncode en alle versies op <a href="https://github.com/M-Kersten/Preekstof">GitHub</a>.</p>
+      <p><a href="index.html#downloaden">Naar downloaden</a> · <a href="index.html">Naar de startpagina</a></p>
+    </div>
+  </footer>
+  <script src="site.js"></script>
+</body>
+</html>

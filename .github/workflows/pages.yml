@@ -1,8 +1,9 @@
-# The page a church is sent to: what to download and how to get it running.
+# The pages a church is sent to: what Preekstof is and what to download (site/index.html),
+# and how to get it running (site/installeren.html).
 #
-# site/index.html, with the Poppins files and the icon the app already carries, so there is
-# one copy of each. The download buttons point at releases/latest/download/<name>, so a new
-# release needs nothing here.
+# Both share site.css and site.js, and use the Poppins files and the icon the app already
+# carries, so there is one copy of each. The download buttons point at
+# releases/latest/download/<name>, so a new release needs nothing here.
 #
 # Needs GitHub Pages switched on once, by hand: Settings → Pages → Build and deployment →
 # Source: GitHub Actions.
@@ -34,20 +35,22 @@ jobs:
     steps:
       - uses: actions/checkout@v4
 
-      - name: The page, its fonts and its icon
+      - name: The two pages, their pictures, fonts and icon
         run: |
           set -eu
-          mkdir -p _site/fonts
-          cp site/index.html _site/
+          mkdir -p _site/fonts _site/beeld
+          cp site/index.html site/installeren.html site/site.css site/site.js _site/
           # The still in front of the film, so the page shows it without asking YouTube.
           cp site/video-poster.jpg _site/
+          # The app itself, for the start page: a clip, and the three steps of making one.
+          for picture in clip preek momenten omslag; do
+            cp "site/beeld/$picture.webp" _site/beeld/
+          done
           cp frontend/public/icon.svg _site/
-          for weight in Regular Medium SemiBold ExtraBold; do
+          for weight in Regular SemiBold ExtraBold; do
             cp "templates/fonts/Poppins-$weight.ttf" _site/fonts/
           done
           cp templates/fonts/OFL-Poppins.txt _site/fonts/
-          # The captions in the example clip, in the letter the app uses for them.
-          cp templates/fonts/Montserrat-ExtraBold.ttf templates/fonts/OFL-Montserrat.txt _site/fonts/
           ls -R _site
 
       - uses: actions/configure-pages@v5

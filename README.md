@@ -31,9 +31,19 @@ How it is built and what to click the first time is in [desktop/README.md](deskt
 The zips below remain: the same app in the browser, started with start.bat or
 start.command, and the only way on an Intel Mac.
 
-The page to send a church to is the install page (`site/index.html`, published by
-`.github/workflows/pages.yml` once GitHub Pages is switched on: **Settings → Pages → Source:
-GitHub Actions**). It says the same as below, in Dutch, with the warnings drawn out.
+The pages to send a church to are in `site/`, published by `.github/workflows/pages.yml` from
+the release branch once GitHub Pages is switched on (**Settings → Pages → Source: GitHub
+Actions**). Two pages, in Dutch, sharing `site.css` and `site.js`, with no build step:
+
+- `index.html`, the start page: what Preekstof does, the film, the three steps with pictures
+  of the app, and the downloads. The big button names the visitor's computer.
+- `installeren.html`: the steps for Windows and the Mac with the warnings drawn out, the first
+  start, what a computer needs and what to do when something sticks. A download button on
+  the start page lands here, on the right tab, and the download starts from here.
+
+The pictures in `site/beeld/` are screenshots of the app, made with a test service and a still
+of the speaker that is already in the film. The workflow copies every file in by name, and
+`tests/test_site.py` fails when one is missing there.
 
 1. Download the one for your computer from the newest release. The names never change, so
    these links always give the newest:

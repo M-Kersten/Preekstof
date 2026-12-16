@@ -179,7 +179,8 @@ def test_the_hook_is_its_own_few_seconds_of_the_recording_played_first(tmp_path)
     graph = argv[argv.index("-filter_complex") + 1]
     assert "[hookv][mainv]concat=n=2" in graph
     assert "fade=t=out" in graph and "color=white" in graph
-    assert "[hooka][maina]concat=n=2:v=0:a=1,loudnorm" in graph
+    # The levelling is handed timestamps in the unit it counts in: renderer.IN_SAMPLES.
+    assert "[hooka][maina]concat=n=2:v=0:a=1,asettb=1/sr,loudnorm" in graph
     assert "hook.ass" in graph
 
 
@@ -212,6 +213,21 @@ def test_a_clip_without_a_hook_keeps_its_recipe():
     words = Transcript()
     assert formats.recipe(bare, words, brand) == formats.recipe(off, words, brand)
     assert formats.recipe(bare, words, brand) != formats.recipe(on, words, brand)
+
+
+def test_a_clip_with_a_hook_from_before_the_sound_was_fixed_is_out_of_date(monkeypatch):
+    """Its first seconds come out of YouTube as a robot, so it has to be made again."""
+    from backend import brands
+
+    brand = brands.Brand(id="b", name="B")
+    words = Transcript()
+    bare = Project(id="p", createdAt="nu")
+    on = bare.model_copy(update={"hook": Hook(start=10, end=13)})
+    now, plain = formats.recipe(on, words, brand), formats.recipe(bare, words, brand)
+
+    monkeypatch.setattr(formats, "HOOK_SOUND", formats.HOOK_SOUND - 1)
+    assert formats.recipe(on, words, brand) != now
+    assert formats.recipe(bare, words, brand) == plain
 
 
 # --- through the app ---------------------------------------------------------------------

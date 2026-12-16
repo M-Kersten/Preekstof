@@ -3,6 +3,27 @@
 Per versie, in gewone taal. Welke versie jij draait staat onderin het paneel dat opengaat
 als je in de balk op **Alles gereed** klikt.
 
+## 0.15.2 — pilot
+
+**Een clip met een hook klinkt nu ook op YouTube goed.** Na het uploaden klonk de eerste seconde
+als een robot en viel het geluid daarna even weg. Op je eigen computer hoorde je daar niets van.
+Het geluid in het bestand was goed, de tijd die erbij stond klopte niet: de eerste drie seconden
+stonden op elkaar gepropt. Een speler op je computer kijkt daar niet naar, YouTube wel.
+
+Clips met een hook die je al gemaakt had, hebben de fout nog. In het venster na **Video maken**
+staat er nu "Gemaakt vóór je laatste wijziging aan de clip" bij. Klik daar op **Opnieuw maken**
+voordat je zo'n clip plaatst. Clips zonder hook waren altijd goed.
+
+De proef onderin het gereedheidspaneel kijkt voortaan ook of het geluid op de goede tijd staat,
+en zegt het als dat op jouw computer misgaat.
+
+**Deze opname is alleen de preek.** Wie zelf de preek al uit de dienst had geknipt, kreeg maar
+een deel ervan doorzocht. Preekstof zocht in de preek naar een welkom, mededelingen en een zegen
+en liet die stukken liggen. Bij de dienst staat nu een vinkje **Deze opname is alleen de preek**.
+Staat het aan, dan telt alles mee wat er gezegd wordt. Bij een opname korter dan drie kwartier
+staat het vanzelf aan, en je zet het uit als het toch een hele dienst is. Had je al gezocht,
+klik dan op **Opnieuw zoeken**.
+
 ## 0.15.1 — pilot
 
 **Een sleutel aanvragen.** Wie bij de eerste start nog geen sleutel voor Claude heeft en geen

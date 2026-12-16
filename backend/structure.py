@@ -235,8 +235,46 @@ def runs(labels: list[Part | None]) -> list[tuple[int, int]]:
     return out
 
 
-def blocks(segments: list[Segment], duration: float | None = None) -> list[Block]:
-    """The service as a handful of labelled stretches, in order."""
+# A recording shorter than this is taken to be the sermon on its own, until somebody says it
+# is a whole service after all. A Sunday morning runs an hour and a quarter to an hour and a
+# half; what comes in under three quarters of an hour is nearly always a sermon somebody cut
+# out beforehand, or one that the church publishes on its own.
+ALONE_UNDER = 45 * 60.0
+
+
+def alone(chosen: bool | None, duration: float | None, part_heard: bool = False) -> bool:
+    """Whether this recording is to be read as the sermon alone, with no service around it.
+
+    What somebody chose stands. Without a choice it follows from the recording: a part of it
+    that was pointed out as the sermon is the sermon, and so is one too short to be a service.
+
+    It matters because the shape of a service is partly read off where in the recording a
+    sentence falls: the first minutes lean towards the welcome, the last towards the blessing.
+    In a sermon on its own those minutes are the opening and the close of the sermon. On
+    thirty minutes of preaching without one giveaway word in it, a third was put aside as
+    welcome and blessing before the model saw any of it.
+    """
+    if chosen is not None:
+        return chosen
+    return part_heard or (duration is not None and 0 < duration < ALONE_UNDER)
+
+
+def sermon(segments: list[Segment]) -> list[Block]:
+    """All of it as one stretch of preaching: nothing to recognise and nothing to leave out."""
+    spoken = [s for s in segments if s.text.strip()] or segments
+    if not spoken:
+        return []
+    return [Block(part="preek", start=min(s.start for s in spoken), end=max(s.end for s in spoken),
+                  confidence=1.0)]
+
+
+def blocks(segments: list[Segment], duration: float | None = None, alone: bool = False) -> list[Block]:
+    """The service as a handful of labelled stretches, in order.
+
+    `alone` says the recording is only the sermon (see alone() above): one block, all of it.
+    """
+    if alone:
+        return sermon(segments)
     labels = label_segments(segments, duration)
     out: list[Block] = []
     for start, end in runs(labels):

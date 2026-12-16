@@ -181,3 +181,77 @@ def test_a_clip_without_the_setting_has_no_colour_in_it(dark, tmp_path):
     subprocess.run(["ffmpeg", "-y", "-v", "error", "-ss", "1.5", "-i", str(out),
                     "-frames:v", "1", "-update", "1", str(frame)], check=True)
     assert gold_in(frame, OUT)[0] < 100, "words lit up without anybody asking for it"
+
+
+# --- the sound of a clip with a hook ---------------------------------------------------------
+
+
+@pytest.fixture(scope="module")
+def talk(tmp_path_factory):
+    """Eight seconds with sound: long enough for a hook in front and for the levelling to
+    have let its first three seconds through.
+
+    48 kHz stereo, as a service comes off a church's stream. It matters: with sound in
+    another shape FFmpeg converts it between the joining and the levelling, which happens
+    to put the timestamps right, and the test would pass with the fault still in.
+    """
+    path = tmp_path_factory.mktemp("talk") / "talk.mp4"
+    subprocess.run(
+        ["ffmpeg", "-y", "-v", "error", "-f", "lavfi", "-i", "testsrc2=s=640x360:r=25:d=8",
+         "-f", "lavfi", "-i", "sine=frequency=330:duration=8:sample_rate=48000",
+         "-c:v", "libx264", "-preset", "ultrafast", "-pix_fmt", "yuv420p",
+         "-c:a", "aac", "-ac", "2", "-shortest", str(path)], check=True)
+    return path
+
+
+# Not nought: the loudnorm of FFmpeg 6 stamps the last three seconds it lets go of 0.09 s
+# late, hook or no hook. What this is about was 2.4 seconds.
+NEAR = 0.25
+
+
+def with_hook(talk: Path, folder: Path, hook: tuple[float, float] | None) -> Path:
+    words = Transcript(language="nl", segments=[Segment(start=0.2, end=7.5, text="Dit is de kern")])
+    subs = write_ass(words, Style(), OUT, folder / "subs.ass")
+    out = folder / ("hook.mp4" if hook else "plain.mp4")
+    # Cut out of a recording, as a clip from a service is (source_start). That matters as
+    # well: only then does FFmpeg convert the sound before the joining instead of after it.
+    renderer.render_video(talk, renderer.probe(talk), subs, OUT, out, source_start=0.0, hook=hook,
+                          hook_subtitles=write_ass(words, Style(), OUT, folder / "hook.ass") if hook else None)
+    return out
+
+
+def test_the_sound_of_a_clip_with_a_hook_is_timed_as_it_was_recorded(talk, tmp_path):
+    """Three versions put the first three seconds of sound into 0.6 seconds of timestamps.
+
+    It played fine on a computer and came out of YouTube as a robot (see renderer.IN_SAMPLES).
+    Every packet of sound has to sit where the samples before it put it.
+    """
+    made = with_hook(talk, tmp_path, (5.0, 7.0))
+    assert renderer.probe(made).duration == pytest.approx(10.0, abs=0.3)
+    assert renderer.sound_drift(made) < NEAR
+
+
+def test_the_sound_of_a_clip_without_a_hook_was_never_wrong(talk, tmp_path):
+    assert renderer.sound_drift(with_hook(talk, tmp_path, None)) < NEAR
+
+
+def test_the_measure_itself_sees_squeezed_timestamps(talk, tmp_path):
+    """The chain as it was, so the test above cannot pass by measuring nothing."""
+    broken = tmp_path / "broken.mp4"
+    subprocess.run(
+        ["ffmpeg", "-y", "-v", "error", "-ss", "0", "-t", "6", "-i", str(talk), "-ss", "5", "-t", "2", "-i", str(talk),
+         "-filter_complex", "[1:a][0:a]concat=n=2:v=0:a=1,loudnorm=I=-14:TP=-1.5:LRA=11,aresample=48000[a]",
+         "-map", "[a]", "-c:a", "aac", str(broken)], check=True)
+    assert renderer.sound_drift(broken) > 1.0
+
+
+def test_warnings_are_kept_once_each_with_their_count():
+    said = "\n".join(["[Parsed_ass_8 @ 0x559d] Error opening memory font 'OFL-Inter.txt'"]
+                     + ["[aac @ 0x55d0] Queue input is backward in time"] * 3
+                     + ["[mp4 @ 0x1] Non-monotonic DTS in output stream 0:0; previous: 9500, current: 8691",
+                        "[mp4 @ 0x1] Non-monotonic DTS in output stream 0:0; previous: 9499, current: 7667", ""])
+    kept = renderer.warnings_worth_keeping(said)
+    assert len(kept) == 2
+    assert kept[0].endswith("(3×)") and "backward in time" in kept[0]
+    assert kept[1].endswith("(2×)")
+    assert renderer.warnings_worth_keeping("") == []

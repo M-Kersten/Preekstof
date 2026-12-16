@@ -686,6 +686,10 @@ export interface Service {
   warning: string | null
   /** Use the slower model that hears more. Applies to the next run. */
   accurate: boolean
+  /** What somebody said this recording is: only the sermon, a whole service, or nothing yet. */
+  sermonOnly: boolean | null
+  /** How it is read right now: what was said, and otherwise what its length suggests. */
+  sermonAlone: boolean
   /** What the preaching is about, when the church knows beforehand. */
   sermonTitle: string
   series: string
@@ -734,6 +738,9 @@ export const serviceApi = {
     request<Service>(`/services/${id}/accuracy`, json('PUT', { accurate })),
   setAbout: (id: string, sermonTitle: string, series: string) =>
     request<Service>(`/services/${id}/about`, json('PUT', { sermonTitle, series })),
+  /** Only the sermon, or a whole service with singing and notices around it. */
+  setSermonOnly: (id: string, sermonOnly: boolean) =>
+    request<Service>(`/services/${id}/sermon-only`, json('PUT', { sermonOnly })),
   analyze: (id: string) => request<Service>(`/services/${id}/analyze`, { method: 'POST' }),
   saveCandidates: (id: string, candidates: ClipCandidate[]) =>
     request<ClipCandidate[]>(`/services/${id}/candidates`, json('PUT', candidates)),

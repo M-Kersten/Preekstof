@@ -484,6 +484,9 @@ class Service(BaseModel):
     error: str | None = None
     warning: str | None = None  # analysis finished, but not every part of the text worked
     accurate: bool = False  # hear the clips of this recording with the slower, better model
+    # True: the recording is only the sermon. False: a whole service. None: nobody said, and
+    # it follows from the recording (structure.alone).
+    sermonOnly: bool | None = None
     sermonTitle: str = ""  # what the preaching was about, when the church knows it beforehand
     series: str = ""  # the series it belongs to, if there is one
     preacher: str = ""  # who spoke, as the church wrote it on its own page
@@ -496,6 +499,7 @@ class Service(BaseModel):
 
 class ServiceDetail(Service):
     posterUrl: str | None = None  # where the browser gets the still; `poster` is the file
+    sermonAlone: bool = False  # how it is read right now, chosen or not (structure.alone)
     transcriptData: Transcript | None = None
     analysis: dict | None = None  # what an analysis run would send and cost
     job: dict | None = None

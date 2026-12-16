@@ -527,6 +527,19 @@ said inside it, counted from zero), its own piece of the speaker's path when the
 every filter of the name it is given), a fade to white at its end and the clip a fade out of white
 at its start. The two voices are joined and levelled together, so they come out equally loud.
 
+Between the joining and the levelling sits one filter that changes no sample: `asettb=1/sr`
+(`renderer.IN_SAMPLES`). A clip cut out of a service has its two voices joined at 192 kHz, in a
+clock that counts microseconds, and `loudnorm` stamps the three seconds it looks ahead by counting
+samples whatever the clock. Those seconds came out stamped into the first two thirds of a second,
+with a hole after them. A player on a computer plays samples in order and never shows it; a
+platform that obeys the timestamps squeezes the opening into a robot voice. `renderer.sound_drift`
+measures how far a file's sound packets stray from an even beat; `tests/test_render.py` holds a
+clip with a hook to it, the self test fails on it by name, and the smoke test of a release runs
+that self test on the FFmpeg a volunteer gets. FFmpeg's warnings are no longer thrown away either:
+what it grumbled about during a render that succeeded is printed once per kind, with a count.
+A clip with a hook made before the fix carries the old way in its recipe (`formats.HOOK_SOUND`),
+so the delivery window marks it as made before the last change.
+
 ## After the render: the shapes and the text under the post
 
 A made clip is not a posted clip. Two questions are left at that point, and the window that opens
@@ -657,6 +670,17 @@ readings are kept: churches do post those.
 
 Measured on the service in `tests/service_text.py`, 52 of 52 sentences are labelled correctly and
 19 of its 59 minutes never leave the house.
+
+**A recording that is only the sermon** has no parts to find, and looking for them costs sermon:
+the first minutes lean towards a welcome, the last towards a blessing, and every "laten we
+bidden" or Bible reference inside the sermon starts a part of its own. Read as a whole service,
+a sermon of half an hour lost a third of itself that way. So `structure.alone()` decides first
+whether there is a service around the sermon at all. The checkbox **Deze opname is alleen de
+preek** on the service (`Service.sermonOnly`, `PUT /services/{id}/sermon-only`) settles it when
+somebody has touched it; untouched, a recording shorter than three quarters of an hour
+(`ALONE_UNDER`) counts as a sermon alone. Then `structure.blocks()` is one block from the first
+word to the last, nothing is set aside, and the model is told the recording is the sermon and
+nothing else. A new recording under the same service starts untouched again.
 
 ### Reading the service yourself
 
@@ -1018,6 +1042,7 @@ GET  /services                      services worked on before, newest first (?li
 POST /services/{id}/link            fetch the recording from a link (body: {"url"}), as a job
 GET  /kerkdienstgemist/stations/{id}  a church's recent services, ready to pick from (?page=2 for the next ten, older; the answer says page, more and total)
 POST /services/{id}/transcribe      background transcription (status: transcribing -> transcribed)
+PUT  /services/{id}/sermon-only     say whether the recording is the sermon and nothing else (body: {"sermonOnly"})
 POST /services/{id}/analyze         background LLM analysis (status: analyzing -> ready)
 GET  /services/{id}                 service + transcript + running job progress
 GET  /services/{id}/status          small payload for polling (status, job, counts)

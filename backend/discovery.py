@@ -225,8 +225,8 @@ def worth_sending(shape: list[Block], segments: list[Segment]) -> tuple[list[Seg
     return keeping, left_out
 
 
-def sermon_windows(segments: list[Segment],
-                   duration: float | None = None) -> tuple[list[Window], list[Block], float]:
+def sermon_windows(segments: list[Segment], duration: float | None = None,
+                   alone: bool = False) -> tuple[list[Window], list[Block], float]:
     """The passages worth sending, each told which part of the service it sits in.
 
     What survives the filter is packed into as few passages as it fits in. A model that
@@ -234,8 +234,10 @@ def sermon_windows(segments: list[Segment],
     moment of a dull three minutes, which no single four-minute window ever could, and one
     call is one wait instead of sixteen. Returns (passages, the shape of the service, the
     seconds of service that were left out).
+
+    `alone` is a recording that holds only the sermon (structure.alone): all of it is sent.
     """
-    shape = structure.blocks(segments, duration)
+    shape = structure.blocks(segments, duration, alone)
     keeping, _spoken = worth_sending(shape, segments)
     left_out = sum(b.seconds for b in shape if b.part in structure.SKIP)
     passages = build_windows(keeping)
@@ -664,13 +666,13 @@ PRICES = {"claude-opus-5": (5.0, 25.0), "claude-sonnet-5": (2.0, 10.0), "claude-
 EUR_PER_USD = settings.number("EUR_PER_USD", 0.86, least=0)
 
 
-def estimate(transcript: Transcript, duration: float | None = None) -> dict:
+def estimate(transcript: Transcript, duration: float | None = None, alone: bool = False) -> dict:
     """What a run would send and cost, so the interface can say so before spending anything.
 
     Only the passages that will actually be sent are counted, plus the round that weighs
     the proposals against each other, which a sermon that fits in one passage never pays for.
     """
-    passages, _shape, left_out = sermon_windows(transcript.segments, duration)
+    passages, _shape, left_out = sermon_windows(transcript.segments, duration, alone)
     alone = len(passages) == 1
     # The run-up is sent along with every passage, so it is paid for too.
     characters = sum(len(w.text) + 16 for passage in passages for w in passage.segments + passage.lead)
@@ -691,6 +693,10 @@ def estimate(transcript: Transcript, duration: float | None = None) -> dict:
             "skippedMinutes": int(left_out // 60), "tokens": input_tokens + output_tokens, "costEur": cost}
 
 
+# What a passage is told about its surroundings when there are none.
+ALONE_SETTING = "De opname is alleen de preek; de rest van de dienst zit er niet in."
+
+
 class Result(BaseModel):
     """What one analysis run produced, including the windows that would not cooperate."""
 
@@ -705,7 +711,7 @@ class Result(BaseModel):
 
 def discover(transcript: Transcript, on_progress: ProgressCallback | None = None,
              should_stop: Callable[[], None] | None = None, cache_dir: Path | None = None,
-             duration: float | None = None, about: str = "") -> Result:
+             duration: float | None = None, about: str = "", sermon_alone: bool = False) -> Result:
     """Read the whole transcript and come back with ranked moments.
 
     The parts that are not preaching never leave the house. What is left goes to the model
@@ -718,9 +724,12 @@ def discover(transcript: Transcript, on_progress: ProgressCallback | None = None
     Passages that were already answered are read from `cache_dir` instead of being sent
     again, so a run that was interrupted or that lost a passage to a rate limit picks up
     where it left off instead of paying for the whole service twice.
+
+    `sermon_alone` is a recording that holds only the sermon: nothing is set aside as
+    welcome, singing or notices, and the model is told that this is all there is.
     """
     check_provider()
-    windows, shape, left_out = sermon_windows(transcript.segments, duration)
+    windows, shape, left_out = sermon_windows(transcript.segments, duration, sermon_alone)
     total = len(windows)
     skipped_minutes = int(left_out // 60)
     if total == 0:
@@ -732,7 +741,8 @@ def discover(transcript: Transcript, on_progress: ProgressCallback | None = None
 
     # Every passage is told what kind of service it sits in, so a moment can be judged
     # against the whole rather than against the minutes around it.
-    setting = f"De dienst is opgebouwd als: {structure.summary(shape)}."
+    setting = (ALONE_SETTING if sermon_alone
+               else f"De dienst is opgebouwd als: {structure.summary(shape)}.")
     context = f"{setting} {about}".strip()
 
     def work(window: Window) -> list[ClipCandidate]:

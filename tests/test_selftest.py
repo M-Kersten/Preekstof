@@ -121,6 +121,36 @@ def test_a_render_that_comes_back_empty_blames_libass(alone, monkeypatch):
     assert made is None
 
 
+def test_sound_that_is_stamped_wrong_fails_the_clip_and_says_what_it_means(alone, monkeypatch):
+    """The hook's sound was wrong for three versions and every proof said the clip was fine."""
+    (alone / "proefclip.mp4").write_bytes(b"x" * 20_000)
+    monkeypatch.setattr(selftest.renderer, "render_video", lambda *a, **k: None)
+    monkeypatch.setattr(selftest.renderer, "probe", lambda p: VideoInfo(
+        width=1280, height=720, duration=8.7 if p.name == "proef.mp4" else 8.7 + selftest.HOOK_SECONDS,
+        fps=25, videoCodec="h264", hasAudio=True, audioCodec="aac", audioSampleRate=48000, audioChannels=2))
+    monkeypatch.setattr(selftest.subtitles, "write_ass", lambda *a, **k: alone / "x.ass")
+    monkeypatch.setattr(selftest.renderer, "sound_drift", lambda _p: 2.4)
+    outcome, made = selftest.step_clip(alone, alone / "proef.mp4", "iets")
+    assert not outcome.ok and made is None
+    assert "YouTube" in outcome.detail and "2.4" in outcome.detail
+
+    monkeypatch.setattr(selftest.renderer, "sound_drift", lambda _p: 0.09)
+    outcome, made = selftest.step_clip(alone, alone / "proef.mp4", "iets")
+    assert outcome.ok and made is not None
+
+
+def test_the_proof_clip_is_cut_the_way_a_clip_from_a_service_is(alone, monkeypatch):
+    """Only then is the sound built the way that broke, so only then does the proof prove it."""
+    asked = {}
+    monkeypatch.setattr(selftest.renderer, "render_video", lambda *a, **k: asked.update(k))
+    monkeypatch.setattr(selftest.renderer, "probe", lambda _p: VideoInfo(
+        width=1280, height=720, duration=9, fps=25, videoCodec="h264", hasAudio=True,
+        audioCodec="aac", audioSampleRate=48000, audioChannels=2))
+    monkeypatch.setattr(selftest.subtitles, "write_ass", lambda *a, **k: alone / "x.ass")
+    selftest.step_clip(alone, alone / "proef.mp4", "iets")
+    assert asked["source_start"] == 0.0 and asked["hook"]
+
+
 # --- what is kept, and who gets to read it -----------------------------------------
 
 

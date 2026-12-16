@@ -90,6 +90,14 @@ RECIPE = {"origin", "style", "output", "outro", "music", "watermark", "enhance",
           "hook"}
 
 
+# Which way the sound of a clip with a hook is put together. Up to 0.15.1 the first seconds
+# of such a clip were stamped wrong, which nobody hears until YouTube has had it
+# (renderer.IN_SAMPLES). Counting this in makes every clip with a hook from before the fix
+# out of date, so the window that hands it over says to make it again. A clip without a
+# hook never had the fault and keeps its recipe.
+HOOK_SOUND = 2
+
+
 def recipe(project: Project, transcript: Transcript, brand) -> str:
     """What this clip would be made from right now, boiled down to one short string.
 
@@ -105,7 +113,7 @@ def recipe(project: Project, transcript: Transcript, brand) -> str:
         # The same for a clip without a hook: what was made before hooks is still up to date.
         clip.pop("hook", None)
     else:
-        clip["hook"] = {"start": project.hook.start, "end": project.hook.end}
+        clip["hook"] = {"start": project.hook.start, "end": project.hook.end, "sound": HOOK_SOUND}
     said = {
         "clip": clip,
         "words": transcript.model_dump(mode="json"),

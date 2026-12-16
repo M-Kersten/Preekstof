@@ -8,7 +8,9 @@ without touching the rest of the pipeline.
 import json
 import math
 import os
+import re
 import subprocess
+import threading
 import time
 from dataclasses import dataclass
 from fractions import Fraction
@@ -312,7 +314,7 @@ def build_command(
     seeking straight to those seconds, so the clip itself is built exactly as without one.
     """
     w, h, fps = output.width, output.height, output.fps
-    cmd = ["ffmpeg", "-y", "-hide_banner", "-loglevel", "error", "-nostats", "-progress", "pipe:1"]
+    cmd = ["ffmpeg", "-y", "-hide_banner", "-loglevel", "warning", "-nostats", "-progress", "pipe:1"]
     inputs = [source]
     # Per-input options, by input index. Only the clip itself is ever trimmed.
     trim = {0: ["-ss", f"{source_start:.3f}", "-t", f"{source_info.duration:.3f}"]} if source_start is not None else {}
@@ -365,7 +367,7 @@ def build_command(
         # Levelled together, after joining, so the hook and the clip come out equally loud.
         filters.append(f"[{hook_index}:a]afade=t=out:st={max(0.0, hook_length - SOUND_OUT):.3f}:d={SOUND_OUT}[hooka]")
         filters.append(f"[0:a]afade=t=in:st=0:d={SOUND_IN}[maina]")
-        filters.append(f"[hooka][maina]concat=n=2:v=0:a=1,{audio_norm}[a0]")
+        filters.append(f"[hooka][maina]concat=n=2:v=0:a=1,{IN_SAMPLES},{audio_norm}[a0]")
     else:
         filters.append(f"anullsrc=r=48000:cl=stereo,atrim=duration={source_info.duration + hook_length:.3f}[a0]")
 
@@ -410,6 +412,20 @@ def build_command(
     ]
     return cmd, total
 
+
+# Joining the hook to the clip changes how the sound is timed, and the levelling after it
+# does not notice. concat hands its timestamps on in millionths of a second. loudnorm holds
+# three seconds back before it lets anything through, and stamps those three seconds itself
+# by counting samples, whatever unit it was handed. So the first three seconds of sound
+# were stamped into the first 0.6, with a hole of 2.4 seconds behind them. A player on a
+# computer plays the samples in the order they come and nobody hears it; YouTube believes
+# the timestamps and squeezes three seconds of voice into one, which is the robot at the
+# start of every clip with a hook (0.14.0 to 0.15.1). Measured on FFmpeg 6.1 and on a build
+# of December 2026: 117 packets of sound out of place without this, none with it, and the
+# samples themselves the same to the byte. So loudnorm is handed timestamps in the unit it
+# counts in. Nothing is counted afresh afterwards: a recording with a real gap in its sound
+# keeps that gap, and with it the picture and the sound stay together.
+IN_SAMPLES = "asettb=1/sr"
 
 # The jump from the hook to the start of the clip. A cut alone reads as a mistake in the
 # edit; a quick flash to white and back is how a short video says "and now from the top".
@@ -495,10 +511,14 @@ def render_video(
     cmd[-1] = str(tmp)
 
     try:
-        proc = subprocess.Popen(cmd, stdout=subprocess.PIPE, stderr=subprocess.PIPE, text=True)
+        proc = subprocess.Popen(cmd, stdout=subprocess.PIPE, stderr=subprocess.PIPE, text=True,
+                                encoding="utf-8", errors="replace")
     except FileNotFoundError as exc:
         raise RuntimeError("FFmpeg is niet gevonden. Sluit de app en start opnieuw met start.bat of start.command.") from exc
     assert proc.stdout is not None
+    # Read while it runs: FFmpeg stops dead once nobody takes what it says off its hands,
+    # and at this level it can say a good deal.
+    said = Complaints(proc.stderr)
     for line in proc.stdout:
         if should_stop:
             try:
@@ -512,12 +532,83 @@ def render_video(
         if key in ("out_time_us", "out_time_ms") and value.lstrip("-").isdigit() and on_progress:
             done = int(value) / 1_000_000
             on_progress(min(0.99, done / total) if total else 0.0, f"Video wordt gemaakt · {done:.0f} van {total:.0f} seconden")
-    stderr = proc.stderr.read() if proc.stderr else ""
-    if proc.wait() != 0:
+    code = proc.wait()
+    stderr = said.text()
+    if code != 0:
         tmp.unlink(missing_ok=True)
         raise RuntimeError(ffmpeg_message(stderr))
+    for line in warnings_worth_keeping(stderr):
+        print(f"[ffmpeg] {line}")
     put_in_place(tmp, destination)
     return destination
+
+
+class Complaints:
+    """What FFmpeg says on stderr, taken in as it comes and kept within bounds."""
+
+    KEEP = 400  # lines; a render that goes wrong says the same thing a thousand times
+
+    def __init__(self, pipe) -> None:
+        self.lines: list[str] = []
+        self.thread = threading.Thread(target=self.read, args=(pipe,), daemon=True) if pipe else None
+        if self.thread:
+            self.thread.start()
+
+    def read(self, pipe) -> None:
+        for line in pipe:
+            self.lines.append(line.rstrip())
+            if len(self.lines) > self.KEEP * 2:
+                del self.lines[:self.KEEP]
+
+    def text(self) -> str:
+        if self.thread:
+            self.thread.join(timeout=10)
+        return "\n".join(self.lines[-self.KEEP:])
+
+
+# Said on every render and meaning nothing: libass tries each file in the fonts folder as a
+# font, and the licences that have to sit beside the fonts are not fonts.
+NOT_NEWS = ("Error opening memory font",)
+
+
+def warnings_worth_keeping(stderr: str, most: int = 12) -> list[str]:
+    """FFmpeg's warnings after a render that worked, each once, with how often it came.
+
+    The render was asked for errors only, and so the one thing that would have told of the
+    hook's broken sound, thirty times a clip, went unread for three versions. They go into
+    the log now, where a report picks them up. The same line with other numbers in it is the
+    same line.
+    """
+    seen: dict[str, list] = {}
+    for line in stderr.splitlines():
+        line = line.strip()
+        if not line or any(known in line for known in NOT_NEWS):
+            continue
+        kind = re.sub(r"0x[0-9a-f]+|\d+", "#", line)
+        seen.setdefault(kind, [line, 0])[1] += 1
+    return [f"{line} ({count}×)" if count > 1 else line for line, count in list(seen.values())[:most]]
+
+
+def sound_drift(path: Path) -> float:
+    """How far, in seconds, the timestamps of the sound stray from the sound that is there.
+
+    Every packet of sound holds the same number of samples, so where the tenth one belongs
+    is no secret. A file whose timestamps say otherwise plays fine on a computer and wrong
+    wherever the timestamps are believed (see IN_SAMPLES). Nothing to compare is no drift.
+    """
+    out = subprocess.run(
+        ["ffprobe", "-v", "error", "-select_streams", "a:0", "-show_entries",
+         "stream=sample_rate:packet=pts,duration", "-of", "json", str(path)],
+        capture_output=True, text=True, check=True).stdout
+    data = json.loads(out)
+    rate = int((data.get("streams") or [{}])[0].get("sample_rate") or 0)
+    packets = [p for p in data.get("packets", []) if "pts" in p and "duration" in p]
+    if not rate or len(packets) < 3:
+        return 0.0
+    lengths = sorted(int(p["duration"]) for p in packets)
+    usual = lengths[len(lengths) // 2]
+    first = int(packets[0]["pts"])
+    return max(abs(int(p["pts"]) - (first + n * usual)) for n, p in enumerate(packets)) / rate
 
 
 def put_in_place(made: Path, destination: Path) -> None:

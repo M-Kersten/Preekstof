@@ -614,6 +614,26 @@ export default function ServiceView({ onOpenClip }: Props) {
                 </span>
               </label>
             )}
+            {/* Somebody who cut the sermon out beforehand gives the app no welcome, singing or
+                notices to recognise. Looking for them anyway took the opening and the close
+                of the sermon for the welcome and the blessing, and left those out. */}
+            {!busy && hasVideo && (
+              <label className="choice">
+                <input
+                  type="checkbox"
+                  checked={service.sermonAlone}
+                  onChange={(e) => serviceApi.setSermonOnly(service.id, e.target.checked).then(setService).catch(fail)}
+                />
+                <span>
+                  <strong>Deze opname is alleen de preek</strong>
+                  <span className="meta">
+                    {' '}· er wordt dan niet gezocht naar welkom, zang en mededelingen: alles telt als preek.
+                    {service.sermonOnly === null && service.sermonAlone && ' Staat aan omdat de opname korter is dan drie kwartier.'}
+                    {service.candidates.length > 0 && ' Zoek daarna opnieuw om het te laten meetellen.'}
+                  </span>
+                </span>
+              </label>
+            )}
             {!busy && hasVideo && (
               <div className="acts" style={{ marginTop: '1rem' }}>
                 {!service.transcript && <button className="primary" onClick={() => run(serviceApi.transcribe)}>Uitschrijven</button>}

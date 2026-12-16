@@ -35,6 +35,9 @@ from .models import ROOT, Hook, Output, Style, Transcript
 SAMPLE = ROOT / "selftest" / "proef.opus"
 SECONDS = 8.7
 HOOK_SECONDS = 2.5  # the last bit of the test video, played first, as a clip's hook is
+# Seconds the timestamps of the sound may stray from the sound itself (renderer.sound_drift).
+# The fault this is here for was 2.4; an older FFmpeg is 0.1 off at the end of any clip.
+SOUND_ASTRAY = 0.5
 
 # Beside the log, because that is where the things somebody may have to send from live, and
 # it is already swept and already out of git. Nothing in here is worth keeping.
@@ -223,8 +226,10 @@ def step_clip(work: Path, video: Path, heard: str) -> tuple[Outcome, Path | None
         # opened twice, two sets of captions, the flash, and the two joined.
         hook = Hook(start=SECONDS - HOOK_SECONDS - 0.4, end=SECONDS - 0.4)
         hook_ass = subtitles.write_ass(hooks.captions(words, hook), Style(), Output(), work / "proef-hook.ass")
-        renderer.render_video(video, info, ass, Output(), target, hook=(hook.start, hook.end),
-                              hook_subtitles=hook_ass)
+        # Cut out of the recording from second nought, as a clip from a service is: FFmpeg
+        # builds the sound another way then, and that way is where the hook's sound broke.
+        renderer.render_video(video, info, ass, Output(), target, source_start=0.0,
+                              hook=(hook.start, hook.end), hook_subtitles=hook_ass)
         made = renderer.probe(target).duration if target.is_file() else 0.0
     except Exception as exc:  # noqa: BLE001
         return Outcome("clip", "Clip maken", False, str(exc), time.monotonic() - began), None
@@ -237,6 +242,16 @@ def step_clip(work: Path, video: Path, heard: str) -> tuple[Outcome, Path | None
         return Outcome("clip", "Clip maken", False,
                        f"De hook kwam niet goed mee: de clip duurt {made:.1f} s in plaats van "
                        f"{info.duration + HOOK_SECONDS:.1f} s.", took), None
+    try:
+        astray = renderer.sound_drift(target)
+    except Exception as exc:  # noqa: BLE001
+        return Outcome("clip", "Clip maken", False,
+                       f"Het geluid van de clip kon niet nagekeken worden: {exc}", took), None
+    if astray > SOUND_ASTRAY:
+        return Outcome("clip", "Clip maken", False,
+                       f"Het geluid van de clip staat tot {astray:.1f} s verkeerd in de tijd. Op deze "
+                       "computer hoor je dat niet, maar na het uploaden naar YouTube klinkt het begin "
+                       "als een robot. Dat ligt aan deze FFmpeg; stuur deze melding door.", took), None
     size = target.stat().st_size / 1e6
     return Outcome("clip", "Clip maken", True,
                    f"1080×1920 met ondertitel en hook, {size:.1f} MB", took), target

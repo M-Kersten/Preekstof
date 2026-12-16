@@ -27,7 +27,7 @@ from . import certificates
 # for Safari (certificates.py).
 certificates.make_sure()
 
-from . import brands, clips, diagnose, discovery, fetch, fonts, formats, health, hooks, house, lifecycle, look, journal, kerkdienstgemist, music, outro, polish, posts, renderer, room, selftest, settings, setup, speed, storage, tracking, transcription, updates, version, wordlearn
+from . import brands, clips, diagnose, discovery, fetch, fonts, formats, health, hooks, house, lifecycle, look, journal, kerkdienstgemist, music, outro, polish, posts, renderer, room, selftest, settings, setup, speed, storage, structure, tracking, transcription, updates, version, wordlearn
 from .jobs import Cancelled, Estimator, Job, JobManager
 from .models import (DATA_DIR, OWN_TEMPLATES, ROOT, SERVICES_DIR, TEMPLATES_DIR, ChurchInfo, ClipCandidate, ClipOrigin, CropWindow, Enhance, Hook, MusicSettings, ProcessedClip, Project, ShareSettings, Watermark,
                      ProjectDetail, Service, ServiceDetail, Style, Track, Transcript, load_church_info, load_project,
@@ -1094,14 +1094,21 @@ def get_service(service_id: str) -> Service:
     return service
 
 
+def sermon_alone(service: Service) -> bool:
+    """Whether this recording is read as the sermon on its own (structure.alone)."""
+    return structure.alone(service.sermonOnly, service.sourceInfo.duration if service.sourceInfo else None)
+
+
 def service_detail(service: Service) -> ServiceDetail:
     job = jobs.get(service.id)
     transcript = load_service_transcript(service)
+    alone = sermon_alone(service)
     return ServiceDetail(
         **service.model_dump(),
         posterUrl=poster_link(service),
+        sermonAlone=alone,
         transcriptData=transcript,
-        analysis=discovery.estimate(transcript, service.sourceInfo.duration if service.sourceInfo else None)
+        analysis=discovery.estimate(transcript, service.sourceInfo.duration if service.sourceInfo else None, alone)
         if transcript else None,
         job=job.to_dict() if job.status == "running" else None,
     )
@@ -1253,6 +1260,7 @@ def adopt_recording(service: Service, target: Path, title: str,
         for old in service_dir(service.id).glob("poster.*"):
             old.unlink(missing_ok=True)
     service.poster = poster.name if poster else None
+    service.sermonOnly = None  # a choice about the last recording says nothing about this one
     service.transcript = None
     service.candidates = []
     set_status(service, "uploaded")
@@ -1436,6 +1444,16 @@ def set_accuracy(service_id: str, accurate: bool = Body(default=False, embed=Tru
     return service_detail(service)
 
 
+@app.put("/services/{service_id}/sermon-only", response_model=ServiceDetail)
+def set_sermon_only(service_id: str, sermonOnly: bool = Body(embed=True)):
+    """Say whether this recording is the sermon alone or a whole service. Takes effect at the
+    next search; what was found before stays until then."""
+    service = get_service(service_id)
+    service.sermonOnly = sermonOnly
+    save_service(service)
+    return service_detail(service)
+
+
 @app.post("/services/{service_id}/analyze", response_model=ServiceDetail)
 def analyze_service(service_id: str):
     service = get_service(service_id)
@@ -1453,11 +1471,12 @@ def analyze_service(service_id: str):
             job.message = message
 
         began = time.monotonic()
+        alone = sermon_alone(service)
         result = discovery.discover(transcript, on_progress, should_stop=job.check, cache_dir=cache,
                                     duration=service.sourceInfo.duration if service.sourceInfo else None,
-                                    about=discovery.sermon_context(service))
-        told = discovery.estimate(transcript, service.sourceInfo.duration if service.sourceInfo else None)
-        journal.note("zoeken", service=service.id, seconds=time.monotonic() - began,
+                                    about=discovery.sermon_context(service), sermon_alone=alone)
+        told = discovery.estimate(transcript, service.sourceInfo.duration if service.sourceInfo else None, alone)
+        journal.note("zoeken", service=service.id, seconds=time.monotonic() - began, alone=alone,
                      windows=result.windows, failed=result.failed,
                      found=len(result.candidates),
                      shortlisted=sum(1 for c in result.candidates if c.shortlisted),

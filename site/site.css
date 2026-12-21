@@ -73,8 +73,31 @@ section > .wrap > p, .measure { max-width: 40rem; }
 .hero p.lead { font-size: var(--lead); max-width: 34rem; margin: 1.1rem 0 1.8rem; }
 .hero .after { margin-top: 1rem; font-size: var(--small); color: rgba(237, 230, 244, 0.75); }
 .hero .after a { color: var(--white); }
-.phone { width: 15.5rem; aspect-ratio: 9 / 16; border-radius: 2rem; padding: 0.5rem; background: #111; box-shadow: 0 30px 60px rgba(0, 0, 0, 0.45), 0 0 0 1px rgba(255, 255, 255, 0.12) inset; }
-.phone img { width: 100%; height: 100%; object-fit: cover; border-radius: 1.55rem; }
+/* the phone: clips that pass by the way they do on Reels and Shorts. site.js plays each for a
+   few seconds and swipes to the next; until then, and for whoever asked for less motion, it
+   is the still of the first. */
+.phone { width: 16.5rem; aspect-ratio: 9 / 16; border-radius: 2.2rem; padding: 0.5rem; background: #111; box-shadow: 0 30px 60px rgba(0, 0, 0, 0.45), 0 0 0 1px rgba(255, 255, 255, 0.12) inset; }
+.screen { position: relative; width: 100%; height: 100%; border-radius: 1.7rem; overflow: hidden; background: #000; isolation: isolate; }
+.feed { position: absolute; inset: 0; transition: transform 0.6s cubic-bezier(0.3, 0.7, 0.2, 1); will-change: transform; }
+.feed.still { transition: none; }
+.feed .clip { display: block; width: 100%; height: 100%; object-fit: cover; background: #1B0B2A; }
+.account { position: absolute; left: 0.8rem; top: 0.95rem; display: flex; align-items: center; gap: 0.45rem; color: #FFF; font-size: var(--small); font-weight: 600; text-shadow: 0 1px 4px rgba(0, 0, 0, 0.6); }
+.account img { width: 22px; height: 22px; border-radius: 50%; background: #FFF; padding: 2px; }
+/* a fingertip that pushes the next clip up */
+.touch { position: absolute; left: 62%; top: 72%; width: 2.6rem; height: 2.6rem; margin: -1.3rem; border-radius: 50%; background: rgba(255, 255, 255, 0.38); box-shadow: 0 0 0 1px rgba(255, 255, 255, 0.5); opacity: 0; pointer-events: none; }
+.touch.go { animation: swipe 0.75s cubic-bezier(0.3, 0.7, 0.2, 1); }
+@keyframes swipe {
+  0% { opacity: 0; transform: translateY(0) scale(0.8); }
+  15% { opacity: 1; transform: translateY(0) scale(1); }
+  80% { opacity: 0.9; transform: translateY(-9rem) scale(1); }
+  100% { opacity: 0; transform: translateY(-10rem) scale(0.9); }
+}
+.feed-pause { position: absolute; right: 0.7rem; top: 0.7rem; width: 2rem; height: 2rem; border: 0; border-radius: 50%; background: rgba(0, 0, 0, 0.35); cursor: pointer; }
+.feed-pause::before, .feed-pause::after { content: ""; position: absolute; top: 0.6rem; width: 0.22rem; height: 0.8rem; background: #FFF; border-radius: 1px; }
+.feed-pause::before { left: 0.72rem; }
+.feed-pause::after { right: 0.72rem; }
+.feed-pause[aria-pressed="true"]::before { left: 0.78rem; width: 0; height: 0; border-radius: 0; background: none; border-style: solid; border-width: 0.42rem 0 0.42rem 0.7rem; border-color: transparent transparent transparent #FFF; }
+.feed-pause[aria-pressed="true"]::after { display: none; }
 
 /* the film: a still with a play button until somebody presses it, so that opening the
    page hands nobody's address to YouTube */
@@ -180,7 +203,7 @@ footer.after-band { margin-top: 0; border-top: 0; }
   .top nav { gap: 0.9rem; }
   .top nav .wide { display: none; }
   .hero { padding: 2rem 0 3.5rem; }
-  .phone { width: 13rem; }
+  .phone { width: 14rem; }
   .how { gap: 3rem; }
   .trust, .parts { grid-template-columns: 1fr; gap: 1.5rem; }
   .choices li { flex-direction: column; align-items: flex-start; gap: 0.6rem; }
@@ -192,5 +215,6 @@ footer.after-band { margin-top: 0; border-top: 0; }
 }
 @media (prefers-reduced-motion: reduce) {
   *, *::before, *::after { transition: none !important; }
+  .touch.go { animation: none; }
   .button:hover { transform: none; }
 }

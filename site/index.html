@@ -30,8 +30,19 @@
           <a class="button" id="download-main" href="#downloaden">Download Preekstof</a>
           <p class="after">Gratis, voor Windows en de Mac. <a href="#downloaden">Andere computer?</a></p>
         </div>
-        <div class="phone">
-          <img src="beeld/clip.webp" width="540" height="960" alt="Een clip van Preekstof: de predikant staand in beeld, met de ondertitel ‘En ik zei tegen haar: je mag rusten. Rust is geen zwakte, rust is vertrouwen.’">
+        <div class="phone" role="region" aria-label="Voorbeeld: clips van Preekstof zoals ze op een telefoon langskomen, met ondertitels die meelopen met de preek">
+          <div class="screen">
+            <div class="feed" id="feed" aria-hidden="true">
+            <!-- clips -->
+            <video class="clip" muted playsinline src="beeld/feed-1.mp4" preload="auto" poster="beeld/feed-1.webp" width="540" height="960"></video>
+            <video class="clip" muted playsinline data-src="beeld/feed-2.mp4" preload="none" poster="beeld/feed-2.webp" width="540" height="960"></video>
+            <video class="clip" muted playsinline data-src="beeld/feed-3.mp4" preload="none" poster="beeld/feed-3.webp" width="540" height="960"></video>
+            <!-- /clips -->
+            </div>
+            <div class="account" aria-hidden="true"><img src="icon.svg" alt="" width="22" height="22">jullie kerk</div>
+            <span class="touch" aria-hidden="true"></span>
+            <button type="button" class="feed-pause" id="feed-pause" aria-label="Clips pauzeren" hidden></button>
+          </div>
         </div>
       </div>
     </div>
@@ -60,7 +71,7 @@
               <p>Van Kerkdienstgemist, of waar jullie de dienst online zetten. Een bestand van de computer kan ook.</p>
               <p>Zet in de speler het begin en het einde van de preek, dan schrijft de computer alleen dat deel uit. Een preek van een half uur is dan in een derde van de tijd uitgeschreven, en je hoeft er niet bij te blijven.</p>
             </div>
-            <img src="beeld/preek.webp" width="1000" height="769" loading="lazy" alt="Preekstof met de opname in een speler, en daaronder Begin 22:20 en Einde 49:20 met de knoppen Preek begint hier en Preek eindigt hier.">
+            <img src="beeld/preek.webp" width="1000" height="741" loading="lazy" alt="Preekstof met de opname in een speler, en daaronder Begin 22:20 en Einde 49:20 met de knoppen Preek begint hier en Preek eindigt hier.">
           </li>
           <li>
             <div>
@@ -68,7 +79,7 @@
               <p>Preekstof stelt passages voor die op zichzelf staan, de beste bovenaan, met waarom. Je luistert ze terug en kiest er een paar.</p>
               <p>Avondmaal, Ezechiël, Nicodemus: kerkwoorden verstaat hij, en de namen uit eigen gemeente zet je erbij.</p>
             </div>
-            <img src="beeld/momenten.webp" width="1000" height="715" loading="lazy" alt="Twee voorgestelde momenten, Rust is geen zwakte en Kom zoals je bent, elk met de gesproken zin, waarom het werkt en een knop Gekozen.">
+            <img src="beeld/momenten.webp" width="1000" height="796" loading="lazy" alt="Twee voorgestelde momenten, Rust is geen zwakte en Kom zoals je bent, elk met de gesproken zin, waarom het werkt en een knop Gekozen.">
           </li>
           <li>
             <div>
@@ -76,7 +87,7 @@
               <p>Elke clip krijgt jullie letter, kleuren, logo en eindscherm. Staand, voor de tijdlijn of vierkant.</p>
               <p>Voor het stilstaande beeld ervoor zet Preekstof de momenten klaar waarop de spreker het scherpst in beeld is. De tekst voor onder de post staat er ook al.</p>
             </div>
-            <img src="beeld/omslag.webp" width="1000" height="578" loading="lazy" alt="Het venster Omslag met vijf staande beelden van de spreker op verschillende momenten in de clip, waarvan er één gekozen is, en knoppen om hem te downloaden als 9:16, 4:5 en 1:1.">
+            <img src="beeld/omslag.webp" width="1000" height="573" loading="lazy" alt="Het venster Omslag met vijf staande beelden van de spreker op verschillende momenten in de clip, waarvan er één gekozen is, en knoppen om hem te downloaden als 9:16, 4:5 en 1:1.">
           </li>
         </ol>
       </div>

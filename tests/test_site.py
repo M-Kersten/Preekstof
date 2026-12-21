@@ -6,6 +6,7 @@ from pathlib import Path
 import pytest
 
 from backend import updates
+from tools import site_clips
 
 ROOT = Path(__file__).resolve().parent.parent
 SITE = ROOT / "site"
@@ -63,9 +64,8 @@ def test_the_install_page_keeps_its_tabs_and_the_warnings_drawn_out():
 
 
 def _local(page: str) -> set[str]:
-    """What a page loads from beside itself."""
-    found = set(re.findall(r'(?:src|href)="([^"#:?]+\.(?:svg|css|js|jpg|webp|png))"', page))
-    return found
+    """What a page loads from beside itself, now or once the script asks for it."""
+    return set(re.findall(r'(?:src|href|poster|data-src)="([^"#:?]+\.(?:svg|css|js|jpg|webp|png|mp4))"', page))
 
 
 def test_what_the_pages_load_is_put_next_to_them():
@@ -76,6 +76,9 @@ def test_what_the_pages_load_is_put_next_to_them():
     for path in sorted(loaded):
         if path == "icon.svg":
             assert "cp frontend/public/icon.svg _site/" in COPY
+        elif path.startswith("beeld/feed-"):
+            assert "cp site/beeld/feed-*.mp4 site/beeld/feed-*.webp _site/beeld/" in COPY
+            assert (SITE / path).is_file(), path
         elif path.startswith("beeld/"):
             stem = path.removeprefix("beeld/").removesuffix(".webp")
             assert stem in pictures, path
@@ -100,6 +103,26 @@ def test_the_pictures_stay_light():
     pictures = sorted((SITE / "beeld").glob("*.webp"))
     assert pictures
     assert sum(p.stat().st_size for p in pictures) < 400_000
+    clips = sorted((SITE / "beeld").glob("feed-*.mp4"))
+    assert sum(c.stat().st_size for c in clips) < site_clips.HEAVY
+
+
+def test_the_phone_swipes_through_every_clip_there_is():
+    """The page lists exactly the clips tools/site_clips.py made, each with its still, and
+    only the first loads with the page."""
+    clips = sorted(p.name for p in (SITE / "beeld").glob("feed-*.mp4"))
+    assert len(clips) >= 2
+    listed = HOME.split("<!-- clips -->", 1)[1].split("<!-- /clips -->", 1)[0]
+    assert listed.strip() == site_clips.slides(len(clips)).strip()
+    for name in clips:
+        assert (SITE / "beeld" / name.replace(".mp4", ".webp")).is_file(), name
+    assert listed.count('src="beeld/feed-') - listed.count('data-src="beeld/feed-') == 1
+
+
+def test_the_phone_can_be_stopped():
+    """Something that moves by itself for more than five seconds needs a way to stop it."""
+    assert 'id="feed-pause"' in HOME and 'getElementById("feed-pause")' in SCRIPT
+    assert "prefers-reduced-motion: reduce" in SCRIPT
 
 
 def test_every_picture_says_what_it_shows():

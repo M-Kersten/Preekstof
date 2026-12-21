@@ -89,6 +89,88 @@
     }
   }
 
+  // The phone at the top: each clip plays its few seconds, then a fingertip pushes the next
+  // one up, as on Reels or Shorts. Without sound, because the captions carry it. Somebody who
+  // asked for less motion sees the first still and can press play; the clips then change
+  // without sliding. It stops when it scrolls out of sight or the tab is hidden.
+  var feed = document.getElementById("feed");
+  var clips = feed ? Array.prototype.slice.call(feed.querySelectorAll("video")) : [];
+  if (clips.length > 1) {
+    var calm = window.matchMedia && window.matchMedia("(prefers-reduced-motion: reduce)").matches;
+    var pauseButton = document.getElementById("feed-pause");
+    var touch = feed.parentNode.querySelector(".touch");
+    // A copy of the first at the end, so the last swipes on to the first instead of
+    // rolling back through all of them.
+    var again = clips[0].cloneNode(true);
+    feed.appendChild(again);
+    clips.push(again);
+    var at = 0, paused = calm, seen = true, waiting = null;
+
+    var fetchClip = function (clip) {
+      if (clip && !clip.getAttribute("src") && clip.getAttribute("data-src")) {
+        clip.src = clip.getAttribute("data-src");
+        clip.preload = "auto";
+      }
+    };
+    var move = function (slide) {
+      feed.style.transform = "translateY(" + (-100 * at) + "%)";
+      feed.classList.toggle("still", !slide);
+    };
+    var run = function () {
+      clearTimeout(waiting);
+      if (paused || !seen) return;
+      var clip = clips[at];
+      fetchClip(clip);
+      fetchClip(clips[at + 1]);  // the next one comes in while this one plays
+      clip.currentTime = 0;
+      var started = clip.play();
+      // A phone in power saving plays nothing by itself: then the stills change by the clock.
+      if (started && started.catch) started.catch(function () { waiting = setTimeout(advance, 4000); });
+    };
+    var advance = function () {
+      clearTimeout(waiting);
+      if (paused || !seen) return;
+      clips[at].pause();
+      at += 1;
+      move(!calm);
+      if (!calm && touch) {
+        touch.classList.remove("go");
+        void touch.offsetWidth;  // so the same animation runs again
+        touch.classList.add("go");
+      }
+      if (at === clips.length - 1) {
+        // On the copy of the first: once the slide is over, jump to the real one unseen.
+        setTimeout(function () { at = 0; move(false); run(); }, calm ? 0 : 650);
+      } else {
+        run();
+      }
+    };
+    clips.forEach(function (clip) { clip.addEventListener("ended", advance); });
+
+    pauseButton.hidden = false;
+    var label = function () {
+      pauseButton.setAttribute("aria-pressed", String(paused));
+      pauseButton.setAttribute("aria-label", paused ? "Clips afspelen" : "Clips pauzeren");
+    };
+    pauseButton.addEventListener("click", function () {
+      paused = !paused;
+      label();
+      if (paused) { clearTimeout(waiting); clips[at].pause(); } else { run(); }
+    });
+    label();
+
+    var watch = function (visible) {
+      seen = visible && !document.hidden;
+      if (seen) { run(); } else { clearTimeout(waiting); clips[at].pause(); }
+    };
+    if ("IntersectionObserver" in window) {
+      new IntersectionObserver(function (entries) { watch(entries[0].isIntersecting); }, { threshold: 0.3 }).observe(feed.parentNode);
+    }
+    document.addEventListener("visibilitychange", function () { watch(!document.hidden); });
+    move(false);
+    run();
+  }
+
   // The film comes from YouTube, and only once somebody asks for it. Until then the page
   // shows a still of its own, so visiting it tells YouTube nothing.
   var play = document.getElementById("video-play");

@@ -853,14 +853,29 @@ Programma's; on Linux the window gives the command, because it takes root), the 
 progress bar, and one trial question with room for a whole sermon. Only when that is answered does
 the work go to the local model. Claude stays one click away, with the key still in place.
 
-Ollama reads 4,096 tokens on a computer with less than 24 GB of video memory unless it is told
-otherwise, and drops the rest silently. A sermon of forty minutes is about 18,500, so every question
-now says how much room it needs (`num_ctx`). Before that, a local model only ever saw a part of the
-sermon.
+Ollama makes room for 4,096 tokens on a computer with less than 24 GB of video memory unless it is
+told otherwise. A sermon of forty minutes is about 18,500, so every question now says how much room
+it needs (`num_ctx`). Before that, Ollama 0.40.23 refused anything longer, and the app reported that
+as Ollama not answering.
 
-Not measured: how good these models are at choosing moments from a Dutch sermon, and how long
-they take. The times in the window are an order of magnitude. `OLLAMA_MODEL` with
-`python -m tools.evaluate` compares models on the services in `evaluation/`.
+Tried on a real Ollama 0.40.23 with `qwen3.5:4b` (3.3 GB), on four processor cores and 16 GB of
+memory without a video card:
+
+- A made-up sermon of forty minutes, 22 sentences over and over, took fourteen: nearly nine to
+  read, over five to write the answer.
+- Stop works. Ollama drops the question as soon as the app hangs up.
+- The model points at the right sentence and not at a clip. Its proposals were eight to seventeen
+  seconds long, and the app drops anything under twenty-five, so the sermon of forty minutes came
+  back empty. A local model's short proposal now gets the sentences around it, up to 45 seconds
+  (`widen` in `backend/discovery.py`), and the moment says so. Asking for the length in the prompt
+  was worse: half the proposals stayed short, and the model began to make up round times.
+- `python -m tools.evaluate` found none of the three posted moments in `voorbeeld-dienst`. That
+  service has one sentence a minute, so it says little either way.
+
+Not measured: `gemma4:e4b` and `gemma4:12b`, the two the app actually suggests, how good any of them
+is at choosing moments from a real Dutch sermon, and installing Ollama on Windows or a Mac. The
+times in the window are an order of magnitude. `OLLAMA_MODEL` with `python -m tools.evaluate`
+compares models on the services in `evaluation/`.
 
 ### What a pilot measured
 

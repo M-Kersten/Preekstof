@@ -12,9 +12,9 @@ Somebody presses for that, and on Windows sees the installer's own window.
 
 Two things about talking to it are not obvious.
 
-It reads four thousand tokens unless told otherwise, on any computer without a very heavy
-graphics card (docs.ollama.com/context-length), and drops the rest without a word. A sermon
-is around twenty thousand. So every question says how much room it needs (room_for).
+It makes room for four thousand tokens unless told otherwise, on any computer without a very
+heavy graphics card (docs.ollama.com/context-length), and refuses a question that is longer. A
+sermon is around twenty thousand. So every question says how much room it needs (room_for).
 
 And it answers when it is finished, which on a processor takes half an hour. The wait looks
 up every half second whether somebody pressed stop; hanging up is how Ollama is told to quit.
@@ -96,6 +96,9 @@ def _refused(status: int, body: bytes, model: str) -> Trouble:
     if status == 404 and "model" in said:
         return Trouble(f"Het model {model} staat niet op deze computer. Haal het op onder Instellingen, "
                        "bij Momenten zoeken.")
+    if "context length" in said:  # a model of their own choice, with less room than a sermon takes
+        return Trouble(f"De preek is langer dan {model} in één keer kan lezen. Kies een ander model, of zet "
+                       "LLM_PASSAGE_MINUTES in config.env lager.")
     if "memory" in said:
         return Trouble(f"Er is te weinig geheugen vrij voor {model}. Sluit andere programma's en probeer het "
                        f"opnieuw. Ollama zegt: {said}")

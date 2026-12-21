@@ -187,7 +187,7 @@ def sermon(minutes: float = 40) -> Transcript:
 
 
 def test_a_whole_sermon_fits_in_what_is_asked_for(pretend):
-    """Left to itself Ollama reads four thousand tokens and drops the rest without a word."""
+    """Left to itself Ollama has room for four thousand tokens and refuses anything longer."""
     pretend.models = [SMALL]
     said = discovery.say(sermon().segments)
     ollama.chat(SMALL, "systeem", said, SCHEMA)
@@ -220,6 +220,58 @@ def test_a_model_without_a_say_in_thinking_still_answers(pretend):
     assert "think" not in pretend.asked[-1] and len(pretend.asked) == 2
 
 
+# --- what it points at --------------------------------------------------------------------
+
+def pointed_at(*spans) -> str:
+    return json.dumps({"candidates": [{"start": a, "end": b, "title": "Rust is geen zwakte", "summary": "s",
+                                       "reason": "Het onderwerp staat voorop.", "confidence": 0.9} for a, b in spans]})
+
+
+def test_a_sentence_it_points_at_becomes_a_moment(pretend, monkeypatch):
+    """qwen3.5:4b read a sermon for fourteen minutes and pointed at single sentences. Nothing came out."""
+    monkeypatch.setattr(discovery, "LLM_PROVIDER", "ollama")
+    monkeypatch.setattr(ollama, "MODEL", SMALL)
+    pretend.models = [SMALL]
+    pretend.answer = pointed_at((600.0, 605.5), (1200.0, 1211.5))
+    found = discovery.discover(sermon(), sermon_alone=True).candidates
+    assert len(found) == 2
+    for moment, (start, end) in zip(sorted(found, key=lambda c: c.start), [(600, 605.5), (1200, 1211.5)]):
+        assert moment.start < start and moment.end > end
+        assert discovery.PREFERRED[0] <= moment.end - moment.start <= discovery.PREFERRED[1]
+        assert moment.start % 6 == 0 and (moment.end - 5.5) % 6 == 0, "still whole sentences"
+        assert "de zinnen eromheen" in moment.reason
+
+
+def test_what_claude_proposes_is_not_stretched(monkeypatch):
+    monkeypatch.setattr(discovery, "check_provider", lambda: None)
+    monkeypatch.setattr(discovery, "LLM_PROVIDER", "anthropic")
+    monkeypatch.setattr(discovery, "ask", lambda *a, **k: discovery.LlmAnalysis.model_validate_json(
+        pointed_at((600.0, 605.5))))
+    result = discovery.discover(sermon(), sermon_alone=True)
+    assert result.candidates == [] and "geen bruikbaar moment" in result.warning
+
+
+def lines(*said: str, every: float = 6.0) -> list[Segment]:
+    return [Segment(id=str(i), start=i * every, end=i * every + 5.5, text=t) for i, t in enumerate(said)]
+
+
+def test_a_stretch_does_not_open_on_a_back_reference():
+    said = ["God zoekt je op."] * 10 + ["Daarom rust je."] * 3 + ["Rust is geen zwakte."] * 10
+    start, _ = discovery.widen(96.0, 101.5, lines(*said))  # four in front would open on "Daarom"
+    assert start == 54.0
+
+
+@pytest.mark.parametrize("at", [0, 11])
+def test_at_the_edge_of_the_sermon_it_grows_the_other_way(at):
+    text = lines(*["Rust is geen zwakte."] * 12)
+    start, end = discovery.widen(text[at].start, text[at].end, text)
+    assert end - start >= discovery.PREFERRED[0] and text[0].start <= start and end <= text[-1].end
+
+
+def test_a_long_silence_is_not_taken_in():
+    assert discovery.widen(300.0, 305.5, lines("Een.", "Twee.", "Drie.", every=300.0)) == (300.0, 305.5)
+
+
 # --- what it says when it goes wrong -------------------------------------------------------
 
 def test_a_missing_model_says_where_to_get_it(pretend):
@@ -234,6 +286,17 @@ def test_too_little_memory_says_so_and_is_not_tried_again(pretend):
     with pytest.raises(ollama.Trouble) as wrong:
         ollama.chat(SMALL, "s", "u", SCHEMA)
     assert "geheugen" in str(wrong.value) and "11.2 GiB" in str(wrong.value) and not wrong.value.again
+
+
+def test_a_model_too_small_for_a_sermon_says_so(pretend):
+    """The words are those of Ollama 0.40.23. The app used to report them as Ollama not answering."""
+    pretend.models = ["klein"]
+    pretend.refuse = (400, "the prompt is longer than the context length currently available to the model; "
+                           "shorten the prompt, adjust the context length in settings, or use a model with a "
+                           "longer context length")
+    with pytest.raises(ollama.Trouble, match="langer dan klein") as wrong:
+        ollama.chat("klein", "s", "u", SCHEMA)
+    assert not wrong.value.again and "antwoordde niet" not in str(wrong.value)
 
 
 def test_silence_is_worth_a_second_try(nobody_home):

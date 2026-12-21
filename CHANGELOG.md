@@ -13,10 +13,15 @@ antwoord geeft, neemt het over. Terug naar Claude kan met één klik en je sleut
 Dezelfde keuze staat in het welkom. Voorheen moest je hiervoor zelf Ollama installeren en
 config.env aanpassen.
 
-**Een lokaal model leest nu de hele preek.** Wie al met Ollama werkte, kreeg momenten uit een klein
-deel van de preek. Ollama leest op de meeste computers standaard een korte tekst en laat de rest
-zonder melding weg. De app vraagt nu om genoeg ruimte. Ook zegt hij het als het model ontbreekt of
-als er te weinig geheugen vrij is, en Stoppen werkt meteen.
+**Een lokaal model leest nu de hele preek.** Wie al met Ollama werkte, liep bij een gewone preek vast
+op de melding dat Ollama niet antwoordde. Ollama maakt op de meeste computers standaard ruimte voor
+een korte tekst en weigert een langere. De app vraagt nu om genoeg ruimte. Ook zegt hij het als het
+model ontbreekt of als er te weinig geheugen vrij is, en Stoppen werkt meteen.
+
+**Korte voorstellen vallen niet meer weg.** Een klein lokaal model wijst vaak één sterke zin aan, en
+zo'n voorstel was te kort voor een clip. De app gooide het zonder melding weg, soms alle voorstellen
+tegelijk. Nu neemt hij de zinnen ervoor en erna mee en zet dat bij het moment. Levert een preek echt
+niets op, dan staat dat er.
 
 **Clips van deze dienst.** De gemaakte clips staan in een lijst met een beeld uit de clip ervoor.
 Klikken kan overal op de regel, hier en in de andere lijsten in de app.

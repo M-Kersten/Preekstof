@@ -46,7 +46,7 @@ PASSAGE_MINUTES = settings.number("LLM_PASSAGE_MINUTES", 40, least=1)
 PASSAGE_SECONDS = PASSAGE_MINUTES * 60
 PASSAGE_OVERLAP = 90.0  # only comes into play for a sermon too long for one passage
 PASSAGE_LEAD = 60.0  # transcript before the passage, given as context but never proposed from
-MIN_CLIP = 25.0  # hard limits: shorter/longer proposals are dropped
+MIN_CLIP = 25.0  # hard limits: shorter/longer proposals are dropped, or widened for a local model
 MAX_CLIP = 180.0
 PREFERRED = (45.0, 90.0)
 COLD_PENALTY = 0.12  # a clip that opens on a back-reference drops this far
@@ -537,6 +537,34 @@ def snap(candidate: LlmCandidate, window: Window) -> tuple[float, float]:
     return round(max(window.start, start), 2), round(min(window.end, end), 2)
 
 
+def widen(start: float, end: float, segments: list[Segment]) -> tuple[float, float]:
+    """Take in the sentences around a proposal that is too short to be a clip.
+
+    A small model points at the sentence it likes and not at the stretch a stranger needs to
+    follow it. qwen3.5:4b chose sentences that fitted their titles, eight to seventeen seconds
+    long, and every one of them was dropped. The run-up goes first, because that is what such a
+    sentence leans on, and after that one behind for every one in front.
+    """
+    inside = [i for i, s in enumerate(segments) if s.end > start + 0.05 and s.start < end - 0.05]
+    if not inside:
+        return start, end
+    first, last = inside[0], inside[-1]
+
+    def length(a: int, b: int) -> float:
+        return segments[b].end - segments[a].start
+
+    in_front = True
+    while length(first, last) < PREFERRED[0] and (first > 0 or last < len(segments) - 1):
+        in_front = (in_front or last == len(segments) - 1) and first > 0
+        a, b = (first - 1, last) if in_front else (first, last + 1)
+        if length(a, b) > MAX_CLIP:  # a long silence on that side
+            break
+        first, last, in_front = a, b, not in_front
+    while first > 0 and cold_open(segments[first].text) and length(first - 1, last) <= PREFERRED[1]:
+        first -= 1
+    return segments[first].start, segments[last].end
+
+
 # Words a sentence opens with when it is finishing something the listener already heard.
 # Someone who scrolled past has heard none of it, so a clip starting here begins in the
 # middle of a story. "Het" and "Wat" are left out on purpose: they open plenty of sentences
@@ -783,12 +811,17 @@ def discover(transcript: Transcript, on_progress: ProgressCallback | None = None
         for c in found:
             start, end = snap(c, window)
             length = end - start
+            reason = c.reason.strip()
+            if local() and 0 < length < MIN_CLIP:
+                reason += f" Het model wees {length:.0f} seconden aan, de app nam de zinnen eromheen mee."
+                start, end = widen(start, end, window.segments)
+                length = end - start
             if length < MIN_CLIP or length > MAX_CLIP or not c.title.strip():
                 continue
             opening = opening_line(window.segments, start)
             out.append(ClipCandidate(
                 id="", start=start, end=end, title=c.title.strip()[:80], summary=c.summary.strip(),
-                reason=c.reason.strip(), confidence=round(c.confidence, 3),
+                reason=reason.strip(), confidence=round(c.confidence, 3),
                 score=score(c, length, opening),
                 part=structure.PART_LABEL[structure.part_at(shape, (start + end) / 2)],
             ))
@@ -852,5 +885,9 @@ def discover(transcript: Transcript, on_progress: ProgressCallback | None = None
             warning = (warning + " " if warning else "") + (
                 "De momenten konden niet met elkaar vergeleken worden, dus de volgorde is die van de "
                 "eerste ronde. Je kunt opnieuw zoeken om dat alsnog te proberen.")
+    elif not failures:
+        # Without this the screen says there is no moment yet, as if nobody had looked.
+        warning = ("De tekst is helemaal doorgelezen en er kwam geen bruikbaar moment uit. Zoek opnieuw, "
+                   "of knip zelf een stuk uit de tekst.")
     return Result(candidates=candidates, windows=total, failed=len(failures), warning=warning,
                   shape=[b.as_dict() for b in shape], skippedMinutes=skipped_minutes, shortlisted=chosen)

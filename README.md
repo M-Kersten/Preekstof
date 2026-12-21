@@ -861,13 +861,14 @@ as Ollama not answering.
 Tried on a real Ollama 0.40.23 with `qwen3.5:4b` (3.3 GB), on four processor cores and 16 GB of
 memory without a video card:
 
-- A made-up sermon of forty minutes, 22 sentences over and over, took fourteen: nearly nine to
-  read, over five to write the answer.
+- A made-up sermon of forty minutes, 22 sentences over and over, took fourteen minutes the first
+  time and eleven the second. More than half of that is reading, the rest is writing the answer.
 - Stop works. Ollama drops the question as soon as the app hangs up.
 - The model points at the right sentence and not at a clip. Its proposals were eight to seventeen
   seconds long, and the app drops anything under twenty-five, so the sermon of forty minutes came
   back empty. A local model's short proposal now gets the sentences around it, up to 45 seconds
-  (`widen` in `backend/discovery.py`), and the moment says so. Asking for the length in the prompt
+  (`widen` in `backend/discovery.py`), and the moment says so. The same sermon then gave three
+  moments out of five proposals, all five under eighteen seconds. Asking for the length in the prompt
   was worse: half the proposals stayed short, and the model began to make up round times.
 - `python -m tools.evaluate` found none of the three posted moments in `voorbeeld-dienst`. That
   service has one sentence a minute, so it says little either way.

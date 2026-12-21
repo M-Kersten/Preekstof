@@ -3,7 +3,7 @@
 Per versie, in gewone taal. Welke versie jij draait staat onderin het paneel dat opengaat
 als je in de balk op **Alles gereed** klikt.
 
-## Nog niet uitgebracht
+## 0.20.0 — pilot
 
 **Dienst en Clip.** De twee plekken in de balk heten nu **Dienst** en **Clip**, met een pijltje
 ertussen, in de volgorde waarin het werk gaat. Uit een dienst komen momenten, en een moment wordt
@@ -81,6 +81,14 @@ daarna bij **Verder met een dienst** en in de lijst van Kerkdienstgemist. Veel k
 dat veld op Kerkdienstgemist leeg, en dan heet elke week Kerkdienst ochtend. Het veld stelt
 de namen voor die bij Woorden staan of die je eerder gebruikte. Het zoeken naar momenten
 krijgt de naam ook mee.
+
+**Verkeerd verstane woorden.** Na het uitschrijven leest Claude de ondertitels van een clip nog
+een keer, met de zinnen eromheen, en verbetert een woord dat duidelijk verkeerd verstaan is. Dat
+gebeurde alleen bij clips uit een dienst. Een losse clip krijgt het nu ook, net als een clip die
+je in de editor opnieuw laat uitschrijven. Staat hetzelfde verkeerde woord twee keer in een
+regel, dan worden beide verbeterd. Een lange clip mag meer verbeteringen krijgen dan een korte.
+Claude let ook op woorden die niet bestaan, en op Engelse woorden die op zijn Nederlands zijn
+opgeschreven.
 
 ## 0.19.0 — pilot
 

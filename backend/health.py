@@ -96,7 +96,7 @@ def _llm() -> Check:
     if os.environ.get("ANTHROPIC_API_KEY") or os.environ.get("ANTHROPIC_AUTH_TOKEN"):
         return Check(name="Momenten zoeken", ok=True, detail=f"Claude ({discovery.LLM_MODEL or 'claude-opus-5'})")
     return Check(name="Momenten zoeken", ok=False,
-                 detail="Er is geen Claude API-sleutel ingesteld. Zet ANTHROPIC_API_KEY in config.env en start de app opnieuw.")
+                 detail="Er is nog geen sleutel van Claude. Vul hem in onder Instellingen, bij Sleutel van Claude.")
 
 
 def _disk() -> Check:

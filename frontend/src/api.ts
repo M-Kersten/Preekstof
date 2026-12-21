@@ -267,6 +267,8 @@ export interface StorageItem {
   keeps: string
   /** Empty when it can go; otherwise why it cannot yet. */
   blocked: string
+  /** For a clip: the title of the service it was cut from. */
+  source?: string
 }
 
 export interface StorageReport {
@@ -613,6 +615,8 @@ export const api = {
   brands: () => request<BrandSummary[]>('/brands'),
   brand: (id: string) => request<Brand>(`/brands/${id}`),
   saveBrand: (brand: Brand) => request<Brand>(`/brands/${brand.id}`, json('PUT', brand)),
+  /** The subtitles of the house, and of every clip not made yet that still wore the old ones. */
+  saveHouseStyle: (style: Style) => request<Style>('/house/style', json('PUT', style)),
   createBrand: (name: string, copyFrom?: string) => request<Brand>('/brands', json('POST', { name, copyFrom })),
   activateBrand: (id: string) => request<Brand>(`/brands/${id}/activate`, { method: 'POST' }),
   deleteBrand: (id: string) => request<BrandSummary[]>(`/brands/${id}`, { method: 'DELETE' }),

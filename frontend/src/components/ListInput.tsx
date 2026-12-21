@@ -7,6 +7,8 @@ interface Props {
   placeholder?: string
   /** Tidies one item before it is added, for instance a time typed as 1000. Empty drops it. */
   tidy?: (item: string) => string
+  /** What ends an item besides Enter. A comma, unless a space does too, as between hashtags. */
+  breaks?: RegExp
 }
 
 /**
@@ -17,11 +19,11 @@ interface Props {
  * second service time could only be pasted in. Here the item being typed is kept apart until
  * Enter, a comma or leaving the field turns it into a chip.
  */
-export default function ListInput({ id, values, onChange, placeholder, tidy = (s) => s.trim() }: Props) {
+export default function ListInput({ id, values, onChange, placeholder, tidy = (s) => s.trim(), breaks = /,/ }: Props) {
   const [draft, setDraft] = useState('')
 
   const add = (text: string) => {
-    const fresh = text.split(',').map(tidy).filter((item) => item && !values.includes(item))
+    const fresh = [...new Set(text.split(breaks).map(tidy))].filter((item) => item && !values.includes(item))
     if (fresh.length) onChange([...values, ...fresh])
     setDraft('')
   }
@@ -41,7 +43,7 @@ export default function ListInput({ id, values, onChange, placeholder, tidy = (s
         placeholder={values.length ? 'Nog een toevoegen…' : placeholder}
         onChange={(e) => {
           const text = e.target.value
-          if (text.includes(',')) add(text)
+          if (breaks.test(text)) add(text)
           else setDraft(text)
         }}
         onKeyDown={(e) => {

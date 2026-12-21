@@ -124,3 +124,24 @@ def test_saving_the_brand_window_does_not_put_an_old_house_style_back(folders):
     kept = brands.active()
     assert kept.church.churchName == "De Nieuwe Kerk"
     assert kept.subtitleStyle == BIG and kept.watermark == LOGO
+
+
+def test_the_settings_window_sets_the_house_style_without_a_clip(folders):
+    """Looking under Instellingen for the subtitles is where most people look first."""
+    waiting, done = a_clip("a"), a_clip("b", made=True)
+    special = a_clip("c", own=["style"])
+    client = TestClient(main.app)
+    answer = client.put("/house/style", json=BIG.model_dump())
+    assert answer.status_code == 200 and answer.json()["fontSize"] == 90
+    assert brands.active().subtitleStyle == BIG
+    assert models.load_project("a").style == BIG, "a clip not made yet goes along"
+    assert models.load_project("b").style == done.style, "a made clip keeps what it was made with"
+    assert models.load_project("c").style == special.style, "and one with a look of its own keeps that"
+    assert a_clip("d").style == BIG
+    assert waiting.style != BIG
+
+
+def test_the_settings_window_cannot_pick_a_font_that_is_not_there(folders):
+    client = TestClient(main.app)
+    assert client.put("/house/style", json={**BIG.model_dump(), "font": "Comic Sans"}).status_code == 400
+    assert brands.active().subtitleStyle == Style()

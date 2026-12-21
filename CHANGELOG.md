@@ -25,13 +25,40 @@ beeld, en het handgeschreven Caveat. Voor een citaat is er Courier Prime, een ty
 eindschermen die een van de oude gebruikten, krijgen vanzelf Inter of Oswald. In de keuzelijst
 staat elk lettertype in zijn eigen letter, onder een kopje dat zegt wat voor letter het is.
 
-**Merk van de kerk.** Diensttijden en namen typ je nu één voor één, met Enter erachter. In de
+**Kerk en huisstijl.** Het venster dat Merk instellen heette, heet nu **Kerk en huisstijl**. Een
+kerk denkt niet in merken. Diensttijden en namen typ je nu één voor één, met Enter erachter. In de
 oude velden verdwenen een komma en een spatie zodra je ze typte, dus "Dirk de Bree" werd
 "DirkdeBree" en een tweede diensttijd ging alleen met plakken. Voor Kerkdienstgemist plak je het
 adres van de pagina van je kerk; de app haalt het nummer eruit en laat meteen zien welke kerk
 erbij hoort. Bovenin staan gewone tabbladen, met korte namen. Wie het venster sluit met
 wijzigingen die nog niet zijn opgeslagen, krijgt eerst de vraag of dat de bedoeling is. De
-keuze tussen meerdere kerken staat er alleen nog als er meer dan één is.
+keuze tussen meerdere kerken staat er alleen nog als er meer dan één is. Heeft een tabblad
+wijzigingen die nog niet zijn opgeslagen, dan staat er een stip achter, en naast **Opslaan** lees
+je welke tabbladen het zijn.
+
+**Ondertitels.** Kerk en huisstijl heeft een tabblad **Ondertitels**. Wie wil weten hoe de
+ondertitels eruitzien, zoekt eerst onder Instellingen, en daar stonden ze niet. Je vond ze pas in
+een clip, onder Stijl. Wat je in het tabblad kiest, krijgt elke nieuwe clip, en clips zonder video
+gaan mee. Moet één clip er anders uitzien, dan regel je dat nog altijd in die clip.
+
+**Woorden en Delen.** De voorbeelden in de lege velden bij Woorden lazen als namen die er al
+stonden. Er staat nu Bijvoorbeeld voor, en onder de naam van elke lijst een regeltje over wat erin
+hoort. Voorgangers die al bij je diensten staan, voeg je met één klik toe. Vaste hashtags typ je
+bij Delen los, zoals de diensttijden. Het hekje zet de app er zelf voor.
+
+**Sleutel van Claude.** Onder Instellingen staat **Sleutel van Claude**. Koos je bij het welkom
+voor Doe ik later, dan plak je de sleutel die je per mail kreeg voortaan daar. Hij wordt eerst
+uitgeprobeerd. Zolang er geen sleutel is, staat er een rode stip bij Instellingen en geeft het
+gereedheidspaneel een knop **Sleutel invullen**. De meldingen stuurden je hiervoor naar config.env,
+in Kladblok.
+
+**Ruimte vrijmaken.** Het venster heet nu net als het menu-item. Een clip zegt uit welke dienst hij
+komt; drie versies van één fragment leken anders precies hetzelfde. De knop voor alles ouder dan
+vier weken staat er alleen als hij ook iets vrijmaakt. Escape sluit het venster, net als een klik
+ernaast.
+
+**Eerste stappen opnieuw.** Instellen opnieuw liep vast op een lege pagina. Het heet nu **Eerste
+stappen opnieuw** en opent het welkom weer, met wat je eerder invulde er al in.
 
 **Eindscherm.** Je bewerkt het eindscherm nu op het scherm zelf. Klik op een tekst en typ,
 precies waar je klikte. Slepen verplaatst hem, ook naar links of rechts. Een dubbelklik op een

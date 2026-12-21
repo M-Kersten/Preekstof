@@ -127,6 +127,10 @@ input[type='checkbox'] { accent-color: var(--purple); width: 1rem; height: 1rem;
 .settings-menu button svg { flex: none; margin-top: 0.15rem; color: var(--purple); }
 .settings-menu button > span { display: flex; flex-direction: column; gap: 0.05rem; }
 .settings-menu strong { font-weight: 600; color: var(--purple); }
+.settings-menu .meta.wrong { color: var(--danger); }
+/* A small red dot where something still has to be filled in, on the button and on the item. */
+.settings .wants { display: inline-block; width: 7px; height: 7px; border-radius: 50%; background: #E2637F; margin-left: 0.4rem; vertical-align: 0.15em; }
+.settings-open .wants { margin-left: 0; }
 @media (max-width: 720px) { .appbar .pages button { padding: 0.4rem 0.7rem; } }
 
 .page { max-width: 1240px; margin: 0 auto; padding: 2rem 1.5rem 4rem; }
@@ -372,6 +376,10 @@ input[type='checkbox'] { accent-color: var(--purple); width: 1rem; height: 1rem;
 .fields .span { grid-column: 1 / -1; margin: -0.2rem 0 0.2rem; }
 .fields { display: grid; grid-template-columns: 6.5rem 1fr; gap: 0.6rem 0.8rem; align-items: center; font-size: var(--text-md); }
 .fields.wide-labels { grid-template-columns: 9rem minmax(0, 34rem); }
+/* A word list's name with what belongs in it underneath, small. */
+.word-label { display: flex; flex-direction: column; gap: 0.05rem; line-height: 1.25; }
+.word-label .meta { font-size: var(--text-xs); }
+.word-hints { display: flex; flex-wrap: wrap; align-items: center; gap: 0.35rem; margin-top: -0.25rem; }
 @media (max-width: 620px) { .fields.wide-labels { grid-template-columns: 1fr; } }
 .fields .inline { display: flex; align-items: center; gap: 0.55rem; flex-wrap: wrap; }
 .fields output { min-width: 2.6rem; color: var(--muted); font-family: var(--mono); font-size: var(--text-sm); }
@@ -472,9 +480,17 @@ input[type='checkbox'] { accent-color: var(--purple); width: 1rem; height: 1rem;
 .brand-tabs button:hover:not(.on) { color: var(--ink); background: var(--lavender); border-color: transparent; border-bottom-color: var(--line); }
 .brand-tabs button.on { color: var(--purple); border-bottom-color: var(--purple); }
 .brand-tabs button:focus-visible { outline: 2px solid var(--purple); outline-offset: -2px; }
+/* A tab with changes that are not saved yet. */
+.brand-tabs .unsaved { display: inline-block; width: 7px; height: 7px; margin-left: 0.4rem; border-radius: 50%; background: var(--gold, #E0A82E); vertical-align: 0.2em; }
 
 .sheet-body { flex: 1 1 auto; overflow-y: auto; padding: 1.3rem 1.6rem 1.5rem; }
 .tab-intro { color: var(--muted); font-size: var(--text-md); max-width: 62ch; margin-bottom: 1.2rem; }
+
+/* The house subtitles: the specimen beside the settings, so a change is seen without scrolling. */
+.subtitle-house { display: grid; grid-template-columns: minmax(14rem, 22rem) 1fr; gap: 1.6rem; align-items: start; }
+.subtitle-house .specimen { position: sticky; top: 0; margin: 0; padding: 3.5rem 1rem; min-height: 14rem; display: flex; align-items: center; justify-content: center; }
+.subtitle-house .specimen > span { display: block; }
+@media (max-width: 760px) { .subtitle-house { grid-template-columns: 1fr; } }
 
 /* One heading, one hairline, one block of settings. Scoped to the panel: "group" is too
    ordinary a word to own outright, and a rule that reaches further than its markup is how
@@ -490,6 +506,21 @@ input[type='checkbox'] { accent-color: var(--purple); width: 1rem; height: 1rem;
 }
 .sheet-foot .wrong { color: var(--danger); font-size: var(--text-md); }
 .sheet-box > header { display: flex; align-items: flex-start; gap: 1rem; margin-bottom: 1.1rem; }
+/* The words take the width, so the cross stands in the corner and not after the last word. */
+.sheet-box > header > div { flex: 1; min-width: 0; }
+
+/* The key window: where it stands, the box for a new one, and where to get one. */
+.key-now { display: flex; align-items: baseline; gap: 0.6rem; padding: 0.8rem 1rem; border-radius: var(--r-md); background: var(--lavender); font-size: var(--text-md); }
+.key-now .dot { flex: none; width: 8px; height: 8px; border-radius: 50%; background: var(--green); transform: translateY(-1px); }
+.key-now.bad .dot { background: var(--danger); }
+.key-form { margin-top: 1.2rem; }
+.key-form label { display: block; font-weight: 600; margin-bottom: 0.35rem; }
+.key-form .beside { display: flex; gap: 0.6rem; }
+.key-form .beside input { flex: 1; min-width: 0; }
+.key-form .wrong { color: var(--danger); margin: 0.5rem 0 0; font-size: var(--text-md); }
+.key-form .good { color: var(--green); font-weight: 600; margin: 0.5rem 0 0; font-size: var(--text-md); }
+.key-more { margin-top: 1.2rem; padding-top: 1rem; border-top: 1px solid var(--line); }
+.key-more .hint { margin: 0 0 0.5rem; }
 .sheet-box h2 { margin: 0 0 0.35rem; }
 .sheet-box .intro { margin: 0; max-width: 62ch; }
 .tally { display: flex; flex-wrap: wrap; gap: 0.4rem 1.4rem; padding: 0.8rem 1rem; background: var(--lavender); border-radius: var(--r-md); font-size: var(--text-md); }
@@ -501,6 +532,7 @@ input[type='checkbox'] { accent-color: var(--purple); width: 1rem; height: 1rem;
 .tidy .what { flex: 1; display: flex; flex-direction: column; gap: 0.1rem; min-width: 0; }
 .tidy .what strong { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
 .tidy li.held { opacity: 0.6; }
+.tidy-old { display: flex; align-items: center; flex-wrap: wrap; gap: 0.5rem 0.9rem; margin-top: 1rem; }
 
 /* A setting that sits with the buttons it changes: a box to tick, what it does in a few
    words, and the reasons one click further. The button and the reasons are siblings of the
@@ -1103,8 +1135,9 @@ input[type='checkbox'] { accent-color: var(--purple); width: 1rem; height: 1rem;
    lines, and a centred dot then floats in the middle of nothing. */
 .syscheck-list li .dot { align-self: start; margin-top: 0.36rem; }
 .syscheck-list li.bad .dot { background: var(--danger); }
-.syscheck-list li span:last-child { color: var(--muted); }
-.syscheck-list li.bad span:last-child { color: var(--danger); }
+.syscheck-list li > span:nth-child(3) { color: var(--muted); }
+.syscheck-list li.bad > span:nth-child(3) { color: var(--danger); }
+.syscheck-list li > button { grid-column: 3; justify-self: start; margin-top: 0.2rem; }
 
 /* The proof: ten seconds through the whole chain, with a clip at the end of it. */
 .syscheck-list li.syscheck-prove {

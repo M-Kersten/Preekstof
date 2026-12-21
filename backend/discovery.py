@@ -380,8 +380,9 @@ def ask(user: str, system: str, schema, effort: str = ""):
     raise last if last else RuntimeError("Onbekende fout bij het analyseren")
 
 
-NO_KEY_MESSAGE = ("Er is geen Claude API-sleutel ingesteld. Zet ANTHROPIC_API_KEY=... in config.env en start de app "
-                  "opnieuw, of kies LLM_PROVIDER=ollama voor een lokaal model.")
+# The welcome and the settings menu both take a key now, so nobody is sent to Notepad for it.
+NO_KEY_MESSAGE = ("Er is nog geen sleutel van Claude. Vul hem in onder Instellingen, bij Sleutel van Claude. "
+                  "Wie liever een lokaal model gebruikt, zet LLM_PROVIDER=ollama in config.env.")
 
 
 def check_provider() -> None:
@@ -404,7 +405,8 @@ def _anthropic(user: str, system: str = SYSTEM_PROMPT, schema=LlmAnalysis, effor
     try:
         response = _anthropic_request(client, user, system, schema, effort)
     except anthropic.AuthenticationError as exc:
-        raise RuntimeError("De Claude API-sleutel wordt niet geaccepteerd. Controleer ANTHROPIC_API_KEY in config.env.") from exc
+        raise RuntimeError("De sleutel van Claude wordt niet geaccepteerd. Plak hem opnieuw onder Instellingen, "
+                           "bij Sleutel van Claude.") from exc
     except anthropic.RateLimitError as exc:
         # A 429 arrives for two different things. One lifts by itself in a minute; the other
         # is an empty account, and retrying that with growing pauses ends in a message about

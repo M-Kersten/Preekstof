@@ -2,10 +2,12 @@ import { useEffect, useRef, useState } from 'react'
 
 interface Item {
   label: string
-  /** What it is for, under the label: the three are rare enough that nobody remembers which is which. */
+  /** What it is for, under the label: these are rare enough that nobody remembers which is which. */
   says: string
   icon: React.ReactNode
   onPick: () => void
+  /** Something here is not in order yet, and the app does less until it is. */
+  wants?: boolean
 }
 
 /** Sliders: what you set once for the church and then leave alone. */
@@ -27,6 +29,14 @@ const TidyIcon = () => (
   </svg>
 )
 
+/** A key: what lets Claude read along. */
+const KeyIcon = () => (
+  <svg width="16" height="16" viewBox="0 0 16 16" fill="none" aria-hidden="true">
+    <circle cx="5.2" cy="10.8" r="2.9" stroke="currentColor" strokeWidth="1.4" />
+    <path d="m7.3 8.7 5.9-5.9M11.2 4.8l1.6 1.6M9.6 6.4l1.3 1.3" stroke="currentColor" strokeWidth="1.4" strokeLinecap="round" />
+  </svg>
+)
+
 /** Round again: the first steps once more. */
 const AgainIcon = () => (
   <svg width="16" height="16" viewBox="0 0 16 16" fill="none" aria-hidden="true">
@@ -43,18 +53,21 @@ const Chevron = () => (
 
 interface Props {
   onBrand: () => void
+  /** Left out when the app talks to a model on this machine, which needs no key. */
+  onKey?: () => void
+  hasKey: boolean
   onTidy: () => void
   onAgain: () => void
 }
 
 /**
- * The three things in the bar that are not the work itself, under one button.
+ * The things in the bar that are not the work itself, under one button.
  *
  * Each of them is done once a month or once ever, and side by side they weighed as much as
  * the two workspaces you use every Sunday. They also pushed the bar onto a second row on a
  * laptop screen.
  */
-export default function SettingsMenu({ onBrand, onTidy, onAgain }: Props) {
+export default function SettingsMenu({ onBrand, onKey, hasKey, onTidy, onAgain }: Props) {
   const [open, setOpen] = useState(false)
   const box = useRef<HTMLDivElement>(null)
   const button = useRef<HTMLButtonElement>(null)
@@ -79,11 +92,21 @@ export default function SettingsMenu({ onBrand, onTidy, onAgain }: Props) {
     }
   }, [open])
 
+  // Each label is the title of the window it opens, so nobody wonders whether they are in
+  // the right place. "Merk" was a word from marketing; a church says huisstijl.
   const items: Item[] = [
-    { label: 'Merk instellen', says: 'Gegevens van de kerk, woorden en eindscherm', icon: <BrandIcon />, onPick: onBrand },
+    { label: 'Kerk en huisstijl', says: 'Gegevens, ondertitels, eindscherm, woorden en delen', icon: <BrandIcon />, onPick: onBrand },
+    ...(onKey ? [{
+      label: 'Sleutel van Claude',
+      says: hasKey ? 'Staat erin. Hier zet je een nieuwe.' : 'Nog niet ingevuld: zonder zoekt niemand de momenten',
+      icon: <KeyIcon />,
+      onPick: onKey,
+      wants: !hasKey,
+    }] : []),
     { label: 'Ruimte vrijmaken', says: 'Oude opnames van de schijf halen', icon: <TidyIcon />, onPick: onTidy },
-    { label: 'Instellen opnieuw', says: 'De stappen van het begin nog eens', icon: <AgainIcon />, onPick: onAgain },
+    { label: 'Eerste stappen opnieuw', says: 'Het welkom nog eens, met wat je al invulde erin', icon: <AgainIcon />, onPick: onAgain },
   ]
+  const wanting = items.some((item) => item.wants)
 
   /** Up and down walk the items, as in any menu. */
   const walk = (e: React.KeyboardEvent<HTMLDivElement>) => {
@@ -105,6 +128,7 @@ export default function SettingsMenu({ onBrand, onTidy, onAgain }: Props) {
         onClick={() => setOpen(!open)}
       >
         <BrandIcon /> <span>Instellingen</span> <Chevron />
+        {wanting && <span className="wants" aria-label="Er ontbreekt iets" />}
       </button>
       {open && (
         <div className="settings-menu" role="menu" aria-label="Instellingen" onKeyDown={walk}>
@@ -119,8 +143,8 @@ export default function SettingsMenu({ onBrand, onTidy, onAgain }: Props) {
             >
               {item.icon}
               <span>
-                <strong>{item.label}</strong>
-                <span className="meta">{item.says}</span>
+                <strong>{item.label}{item.wants && <span className="wants" aria-hidden="true" />}</strong>
+                <span className={item.wants ? 'meta wrong' : 'meta'}>{item.says}</span>
               </span>
             </button>
           ))}

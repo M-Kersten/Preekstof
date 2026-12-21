@@ -62,12 +62,22 @@ def wear(project: Project, part: Part, value: BaseModel,
     save_project(project)
     if part in project.own:
         return []
+    return set_house(part, value, busy, but=project.id)
+
+
+def set_house(part: Part, value: BaseModel, busy: Callable[[str], bool] = lambda _id: False,
+              but: str = "") -> list[str]:
+    """Make `value` the house style, and give it to every clip that still wore the old one.
+
+    This is what a change in a clip does for the rest, and what the settings window does
+    without a clip in hand. Returns the clips that went along.
+    """
     brand = brands.active()
     house = getattr(brand, IN_BRAND[part])
     if house == value:
         return []
     along = []
-    for other in others(project.id):
+    for other in others(but):
         if part in other.own or getattr(other, part) != house or made(other.id) or busy(other.id):
             continue
         setattr(other, part, value.model_copy(deep=True))

@@ -53,11 +53,12 @@ class Item:
     bytes: int  # what removing the big files would free
     keeps: str  # what stays behind afterwards
     blocked: str = ""  # why it cannot go yet
+    source: str = ""  # for a clip: the service it was cut from, so three clips of one title differ
 
     def as_dict(self) -> dict:
         return {"kind": self.kind, "id": self.id, "title": self.title, "createdAt": self.createdAt,
                 "days": round(self.days, 1), "mb": round(self.bytes / 1e6, 1), "keeps": self.keeps,
-                "blocked": self.blocked}
+                "blocked": self.blocked, "source": self.source}
 
 
 def clips_of(service_id: str) -> list[Project]:
@@ -95,11 +96,18 @@ def project_item(project: Project) -> Item | None:
     if not source.is_file():
         return None
     made = folder / "output" / "final.mp4"
+    service = None
+    if project.origin:
+        try:
+            service = load_service(project.origin.serviceId)
+        except ValueError:  # a damaged service only costs the clip its "uit ..." line
+            service = None
     return Item(kind="project", id=project.id, title=project.title or project.id,
                 createdAt=project.createdAt, days=age_days(project.createdAt),
                 bytes=source.stat().st_size + folder_size(folder / "work"),
                 keeps="de gemaakte video en de ondertitels",
-                blocked="" if made.is_file() else "de video is nog niet gemaakt")
+                blocked="" if made.is_file() else "de video is nog niet gemaakt",
+                source=service.title if service else "")
 
 
 def survey() -> dict:
@@ -115,7 +123,7 @@ def survey() -> dict:
             continue
         waiting = [c for c in clips_of(service.id) if not (project_dir(c.id) / "output" / "final.mp4").is_file()]
         if waiting:
-            item.blocked = (f"{len(waiting)} fragment{'en' if len(waiting) > 1 else ''} hieruit "
+            item.blocked = (f"{len(waiting)} clip{'s' if len(waiting) > 1 else ''} hieruit "
                             f"{'zijn' if len(waiting) > 1 else 'is'} nog niet gemaakt")
         items.append(item)
     for path in sorted(PROJECTS_DIR.glob("*/project.json")):

@@ -1,8 +1,15 @@
 import type { ShapeKey, ShareSettings } from '../../api'
+import ListInput from '../ListInput'
 
 interface Props {
   share: ShareSettings
   onChange: (patch: Partial<ShareSettings>) => void
+}
+
+/** One hashtag as Instagram reads it, as backend/posts.py tag() makes it: "#Kerkdienst!" is #kerkdienst. */
+const hashtag = (word: string) => {
+  const bare = word.trim().replace(/^#+/, '').toLowerCase().replace(/[^\p{L}\p{N}]+/gu, '')
+  return bare && !/^\d+$/.test(bare) ? `#${bare}` : ''
 }
 
 const EXTRA: { key: ShapeKey; name: string; use: string }[] = [
@@ -53,14 +60,17 @@ export default function ShareTab({ share, onChange }: Props) {
           </div>
 
           <label htmlFor="share-tags">Vaste hashtags</label>
-          <input
+          <ListInput
             id="share-tags"
-            value={share.hashtags.join(' ')}
-            placeholder="#kerkdienst #utrecht"
-            onChange={(e) => onChange({ hashtags: e.target.value.split(/[\s,]+/) })}
+            values={share.hashtags.filter(Boolean)}
+            tidy={hashtag}
+            breaks={/[\s,]+/}
+            placeholder="Bijvoorbeeld kerkdienst"
+            onChange={(hashtags) => onChange({ hashtags })}
           />
           <p className="hint span">
-            Komen onder elke post op Instagram, samen met een paar die bij de clip zelf horen. Op Facebook alleen deze.
+            Typ een woord en druk op Enter of de spatiebalk. Het hekje zet de app er zelf voor. Ze komen
+            onder elke post op Instagram, samen met een paar die bij de clip zelf horen. Op Facebook alleen deze.
           </p>
 
           <label htmlFor="share-link">Link naar de diensten</label>

@@ -4,6 +4,7 @@ import { heldForNow, holdForNow } from './remember'
 import { useChurch } from './church'
 import BrandPanel, { type BrandTab } from './components/BrandPanel'
 import ClipEditor from './components/ClipEditor'
+import KeyPanel from './components/KeyPanel'
 import Mishap from './components/Mishap'
 import Outdated from './components/Outdated'
 import ServiceView from './components/ServiceView'
@@ -43,6 +44,7 @@ export default function App() {
   const [tidying, setTidying] = useState(false)
   const [proving, setProving] = useState(false)
   const [branding, setBranding] = useState(false)
+  const [keying, setKeying] = useState(false)
   const [brandTab, setBrandTab] = useState<BrandTab>('church')
   const [setup, setSetup] = useState<SetupState | null>(null)
   const church = useChurch()
@@ -86,6 +88,7 @@ export default function App() {
   }
 
   if (!setup) return null
+  const needsKey = setup.provider !== 'ollama' && !setup.hasKey
   if (!setup.done) {
     return (
       <>
@@ -143,7 +146,7 @@ export default function App() {
           </button>
         </nav>
 
-        <SystemCheck onProve={() => setProving(true)} />
+        <SystemCheck onProve={() => setProving(true)} onKey={needsKey ? () => setKeying(true) : undefined} />
 
         {/* Things that open on top of your work and close again, folded into one menu:
             none of them is what you came to do on a Sunday. */}
@@ -152,6 +155,8 @@ export default function App() {
             setBrandTab('church')
             setBranding(true)
           }}
+          onKey={setup.provider === 'ollama' ? undefined : () => setKeying(true)}
+          hasKey={setup.hasKey}
           onTidy={() => setTidying(true)}
           onAgain={() => setupApi.reopen().then(setSetup).catch(() => undefined)}
         />
@@ -165,6 +170,7 @@ export default function App() {
         </Mishap>
       </main>
       {branding && <BrandPanel tab={brandTab} onClose={() => setBranding(false)} />}
+      {keying && <KeyPanel state={setup} onChange={setSetup} onClose={() => setKeying(false)} />}
       {tidying && <StoragePanel onClose={() => setTidying(false)} />}
       {proving && <ProofPanel onClose={() => setProving(false)} />}
     </>

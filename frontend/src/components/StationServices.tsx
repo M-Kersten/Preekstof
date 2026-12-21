@@ -11,8 +11,9 @@ interface Props {
   /** True while something else on the page is already busy. */
   disabled: boolean
   onPick: (url: string) => void
-  /** Services already fetched from here, by their address, to the service they became. */
-  fetched?: Record<string, string>
+  /** Services already fetched from here, by their address: the service they became, and
+      who preached as it was filled in there. */
+  fetched?: Record<string, { id: string; preacher: string }>
   onOpen?: (serviceId: string) => void
 }
 
@@ -115,14 +116,18 @@ export default function StationServices({ station, disabled, onPick, fetched = {
               <div className="what">
                 <strong>{said(s.when)}</strong>
                 <span className="meta">{s.title}</span>
-                {s.preacher && <span className="preacher">{s.preacher}</span>}
+                {/* The church's own page first; a name filled in here after fetching
+                    stands in for one the page left empty. */}
+                {(s.preacher || fetched[s.url]?.preacher) && (
+                  <span className="preacher">{s.preacher || fetched[s.url]?.preacher}</span>
+                )}
               </div>
               {/* Fetching it again would fetch two gigabytes and start the writing out from
                   scratch, next to the one that already has its moments. */}
               {fetched[s.url] && onOpen ? (
                 <span className="already">
                   <span className="meta">Al binnen</span>
-                  <button className="small" disabled={disabled} onClick={() => onOpen(fetched[s.url])}>Openen</button>
+                  <button className="small" disabled={disabled} onClick={() => onOpen(fetched[s.url].id)}>Openen</button>
                 </span>
               ) : (
                 <button className="small" disabled={disabled} onClick={() => onPick(s.url)}>Ophalen</button>

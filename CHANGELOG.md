@@ -20,8 +20,8 @@ dienst**. De knop met de opties van een dienst heet nu **Opties voor deze dienst
 niet meer hetzelfde heet als het menu Instellingen in de balk.
 
 **Lettertypen.** Roboto, Open Sans en Barlow Condensed leken te veel op de lettertypen ernaast.
-Ervoor in de plaats: Bitter, een stevige letter met schreef die goed leest over een druk beeld;
-Caveat, handgeschreven; en Courier Prime, een typemachine voor een citaat. Ondertitels en
+Ervoor in de plaats kwamen Bitter, een stevige letter met schreef die goed leest over een druk
+beeld, en het handgeschreven Caveat. Voor een citaat is er Courier Prime, een typemachine. Ondertitels en
 eindschermen die een van de oude gebruikten, krijgen vanzelf Inter of Oswald. In de keuzelijst
 staat elk lettertype in zijn eigen letter, onder een kopje dat zegt wat voor letter het is.
 
@@ -29,10 +29,28 @@ staat elk lettertype in zijn eigen letter, onder een kopje dat zegt wat voor let
 oude velden verdwenen een komma en een spatie zodra je ze typte, dus "Dirk de Bree" werd
 "DirkdeBree" en een tweede diensttijd ging alleen met plakken. Voor Kerkdienstgemist plak je het
 adres van de pagina van je kerk; de app haalt het nummer eruit en laat meteen zien welke kerk
-erbij hoort. Op het eindscherm staan de gegevens van de kerk als {naam kerk} en {diensttijden},
-met knoppen om ze in een regel te zetten. Het tabblad heet **Eindscherm**. Wie het venster
-sluit met wijzigingen die nog niet zijn opgeslagen, krijgt eerst de vraag of dat de bedoeling
-is. De keuze tussen meerdere kerken staat er alleen nog als er meer dan één is.
+erbij hoort. Bovenin staan gewone tabbladen, met korte namen. Wie het venster sluit met
+wijzigingen die nog niet zijn opgeslagen, krijgt eerst de vraag of dat de bedoeling is. De
+keuze tussen meerdere kerken staat er alleen nog als er meer dan één is.
+
+**Eindscherm.** Accolades typt niemand meer. Elke regel begint met een keuze: eigen tekst, de
+naam van de kerk, de diensttijden of Instagram. Kies je de diensttijden, dan staan de tijden
+zelf in een paars blokje, met een vakje ervoor voor woorden als "Elke zondag". Verander je ze
+later bij Gegevens, dan loopt het eindscherm mee. Een regel met een gegeven dat nog leeg is
+zegt dat, en een klik brengt je naar Gegevens.
+
+**Clips van een dienst.** De gemaakte clips zaten ingeklapt in de balk onderaan, achter één
+regel tekst. Ze hebben nu een eigen blok boven de dienst, met een kaart per fragment en een
+knop **Bewerken**. Na het maken schuift de pagina erheen. De nieuwe hebben een groene rand.
+Onderaan staat alleen nog wat er te doen is: hoeveel fragmenten je koos, en **Maak 3 clips**
+waar eerst **Gekozen fragmenten verwerken** stond. Heb je niets gekozen en zijn er al clips,
+dan verdwijnt die balk.
+
+**Voorganger.** Op de kaart van een dienst staat **+ Voorganger**. Wie je daar invult, staat
+daarna bij **Verder met een dienst** en in de lijst van Kerkdienstgemist. Veel kerken laten
+dat veld op Kerkdienstgemist leeg, en dan heet elke week Kerkdienst ochtend. Het veld stelt
+de namen voor die bij Woorden staan of die je eerder gebruikte. Het zoeken naar momenten
+krijgt de naam ook mee.
 
 ## 0.17.0 — pilot
 

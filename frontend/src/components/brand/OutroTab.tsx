@@ -24,18 +24,27 @@ const HEIGHT = 1920
 
 /**
  * What the end screen fills in from the church's details. Stored the way backend/outro.py
- * reads them; shown in Dutch, because {churchName} in a text box reads as a fault.
+ * reads them, and never shown that way: a line holds a church detail as a block with its
+ * current value in it, and nobody types a brace.
  */
-const FILLS = [
-  { stored: '{churchName}', shown: '{naam kerk}', label: 'Naam kerk' },
-  { stored: '{serviceTimes}', shown: '{diensttijden}', label: 'Diensttijden' },
-  { stored: '{instagram}', shown: '{instagram}', label: 'Instagram' },
+const FILLS: { token: string; label: string; value: (c: ChurchInfo) => string; missing: string }[] = [
+  { token: '{churchName}', label: 'Naam van de kerk', value: (c) => c.churchName, missing: 'de naam van de kerk' },
+  { token: '{serviceTimes}', label: 'Diensttijden', value: (c) => c.serviceTimes.join('  ·  '), missing: 'de diensttijden' },
+  { token: '{instagram}', label: 'Instagram', value: (c) => c.instagram, missing: 'het Instagram-account' },
 ]
-const shown = (text: string) => FILLS.reduce((t, f) => t.split(f.stored).join(f.shown), text)
-const stored = (text: string) => FILLS.reduce((t, f) => t.split(f.shown).join(f.stored), text)
+const TOKENS = /(\{(?:churchName|serviceTimes|instagram)\})/
+const OWN = 'own'
+const PLACEHOLDER = 'Nieuwe regel'
+
+/** The text of a line in pieces: text at even places, a church detail at odd ones. */
+const piecesOf = (text: string) => text.split(TOKENS)
+const fillOf = (token: string) => FILLS.find((f) => f.token === token)!
+/** The line as it will read, with every church detail written out. */
+const written = (text: string, church: ChurchInfo) =>
+  piecesOf(text).map((p, i) => (i % 2 ? fillOf(p).value(church) : p)).join('')
 
 const newLine = (y: number, weight: FontWeight): OutroLine => ({
-  text: 'Nieuwe regel', y, align: 'center', size: 48, weight, color: '#FFFFFF', font: '', spacing: 0, uppercase: false, delay: 0,
+  text: PLACEHOLDER, y, align: 'center', size: 48, weight, color: '#FFFFFF', font: '', spacing: 0, uppercase: false, delay: 0,
 })
 
 interface Props {
@@ -49,6 +58,8 @@ interface Props {
   onChange: (patch: Partial<OutroConfig>) => void
   onLogosChanged: () => Promise<unknown>
   onError: (e: unknown) => void
+  /** To the tab where the church's details are filled in. */
+  onToChurch: () => void
 }
 
 /**
@@ -57,25 +68,12 @@ interface Props {
  * work down the list, and a line can be dragged in it to where it should stand.
  */
 export default function OutroTab({
-  config, church, families, logos, outroUrl, active, onPickLine, onChange, onLogosChanged, onError,
+  config, church, families, logos, outroUrl, active, onPickLine, onChange, onLogosChanged, onError, onToChurch,
 }: Props) {
   const background = config.background
   const setBackground = (patch: Partial<OutroConfig['background']>) => onChange({ background: { ...background, ...patch } })
   const editLine = (index: number, patch: Partial<OutroLine>) =>
     onChange({ lines: config.lines.map((l, i) => (i === index ? { ...l, ...patch } : l)) })
-
-  /** Put a church detail where the cursor stands in this line, and the cursor after it. */
-  const fillIn = (index: number, piece: string) => {
-    const field = document.getElementById(`oline-${index}`) as HTMLInputElement | null
-    const text = shown(config.lines[index].text)
-    const from = field?.selectionStart ?? text.length
-    const to = field?.selectionEnd ?? from
-    editLine(index, { text: stored(text.slice(0, from) + piece + text.slice(to)) })
-    requestAnimationFrame(() => {
-      field?.focus()
-      field?.setSelectionRange(from + piece.length, from + piece.length)
-    })
-  }
 
   /** Move every line together, keeping the spacing between them. */
   const moveBlock = (where: 'top' | 'middle' | 'bottom') => {
@@ -107,6 +105,11 @@ export default function OutroTab({
   }
 
   return (
+    <>
+    <p className="tab-intro">
+      Dit scherm komt achter elke video. Zet je de naam van de kerk of de diensttijden op een
+      regel, dan komen ze uit Gegevens en lopen ze vanzelf mee als je daar iets verandert.
+    </p>
     <div className="outro-edit">
       <div className="outro-preview">
         {/* Only the live preview is pinned. The made video is looked at once, so it lives
@@ -210,23 +213,15 @@ export default function OutroTab({
               return (
                 <div key={i} className={`line-edit ${active === i ? 'on' : ''}`} onFocusCapture={() => onPickLine(i)}>
                   <div className="top">
-                    <input
-                      id={`oline-${i}`}
-                      aria-label={`Regel ${i + 1}`}
-                      value={shown(line.text)}
-                      onChange={(e) => editLine(i, { text: stored(e.target.value) })}
-                      placeholder="Tekst van deze regel"
+                    <LineText
+                      index={i}
+                      text={line.text}
+                      church={church}
+                      onChange={(text) => editLine(i, { text })}
+                      onToChurch={onToChurch}
                     />
                     <button className="bare small" onClick={() => onChange({ lines: config.lines.filter((_, n) => n !== i) })} title="Regel weghalen" aria-label="Regel weghalen">✕</button>
                   </div>
-                  {active === i && (
-                    <div className="fill-in">
-                      <span className="meta">Vul in uit de gegevens:</span>
-                      {FILLS.map((f) => (
-                        <button key={f.stored} className="small" onClick={() => fillIn(i, f.shown)}>{f.label}</button>
-                      ))}
-                    </div>
-                  )}
                   <div className="bits">
                     <span className="seg small-seg" role="group" aria-label="Uitlijning">
                       {ALIGNMENTS.map((a) => (
@@ -355,6 +350,95 @@ export default function OutroTab({
           </div>
         </section>
       </div>
+    </div>
+    </>
+  )
+}
+
+/**
+ * What a line says. Either text of its own, or a church detail with words around it if you
+ * want them: "Elke zondag" in front of the service times. The detail itself is a block with
+ * today's value in it, filled in again whenever the details change.
+ */
+function LineText({ index, text, church, onChange, onToChurch }: {
+  index: number
+  text: string
+  church: ChurchInfo
+  onChange: (text: string) => void
+  onToChurch: () => void
+}) {
+  const pieces = piecesOf(text)
+  const tokens = pieces.filter((_, i) => i % 2 === 1)
+  // A line with two details was written by hand in outro.json. It keeps working; the
+  // choice above it just cannot name it.
+  const kind = tokens.length === 0 ? OWN : tokens.length === 1 ? tokens[0] : 'many'
+  const empty = tokens.map(fillOf).filter((f) => !f.value(church).trim())
+
+  const choose = (next: string) => {
+    if (next === OWN) {
+      // What it said a moment ago, as plain text to go on from.
+      onChange(written(text, church).trim() || PLACEHOLDER)
+    } else if (tokens.length === 0) {
+      const own = text.trim()
+      onChange(own && own !== PLACEHOLDER ? `${own} ${next}` : next)
+    } else {
+      onChange(pieces.map((p, i) => (i === 1 ? next : p)).join(''))
+    }
+  }
+  const editPiece = (at: number, value: string) => onChange(pieces.map((p, i) => (i === at ? value : p)).join(''))
+  // "Volg ons op" and the account would run into one word. The space is put in when you
+  // leave the field, not while you type, where it would jump in under the cursor.
+  const spaceOut = (at: number) => {
+    const p = pieces[at]
+    if (at === 0 && /[\p{L}\p{N}.,:;!?]$/u.test(p)) editPiece(at, `${p} `)
+    if (at > 0 && /^[\p{L}\p{N}]/u.test(p)) editPiece(at, ` ${p}`)
+  }
+
+  return (
+    <div className="line-text">
+      <select aria-label={`Wat er op regel ${index + 1} staat`} value={kind} onChange={(e) => choose(e.target.value)}>
+        <option value={OWN}>Eigen tekst</option>
+        {FILLS.map((f) => (
+          <option key={f.token} value={f.token}>{f.label}</option>
+        ))}
+        {kind === 'many' && <option value="many" disabled>Meer gegevens</option>}
+      </select>
+      {kind === OWN ? (
+        <input
+          id={`oline-${index}`}
+          className="own"
+          aria-label={`Tekst van regel ${index + 1}`}
+          value={text}
+          placeholder="Tekst van deze regel"
+          onChange={(e) => onChange(e.target.value)}
+          onFocus={(e) => e.target.value === PLACEHOLDER && e.target.select()}
+        />
+      ) : (
+        <span className="around">
+          {pieces.map((p, i) => i % 2 ? (
+            <span key={i} className="fill-chip" title={`Uit Gegevens: ${fillOf(p).label.toLowerCase()}`}>
+              {fillOf(p).value(church).trim() || <em>nog leeg</em>}
+            </span>
+          ) : (
+            <input
+              key={i}
+              id={i === 0 ? `oline-${index}` : undefined}
+              className={i === 0 ? 'before' : 'after'}
+              aria-label={i === 0 ? `Tekst ervoor op regel ${index + 1}` : `Tekst erna op regel ${index + 1}`}
+              value={p}
+              placeholder={i === 0 ? 'tekst ervoor' : 'erna'}
+              onChange={(e) => editPiece(i, e.target.value)}
+              onBlur={() => spaceOut(i)}
+            />
+          ))}
+        </span>
+      )}
+      {empty.length > 0 && (
+        <p className="hint fill-empty">
+          Nog leeg: {empty.map((f) => f.missing).join(' en ')}.{' '}
+          <button className="link" onClick={onToChurch}>Vul in bij Gegevens</button>
+        </p>
+      )}
     </div>
   )
 }

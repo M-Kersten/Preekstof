@@ -147,3 +147,24 @@ def test_a_poster_field_naming_a_path_is_not_served(client, name):
     models.save_service(service)
     assert client.get("/services").json()[0]["poster"] is None
     assert client.get("/services/service-1/poster").status_code == 404
+
+
+def test_a_preacher_filled_in_by_hand_shows_in_the_list(client):
+    # Plenty of churches leave the preacher empty on their own page. Filled in here, it is
+    # what tells one "Kerkdienst ochtend" from the next.
+    a_service("service-a", title="Kerkdienst ochtend")
+    answer = client.put("/services/service-a/about", json={"preacher": "  ds. J. Bakker "})
+    assert answer.status_code == 200
+    assert answer.json()["preacher"] == "ds. J. Bakker"
+    assert client.get("/services").json()[0]["preacher"] == "ds. J. Bakker"
+
+
+def test_saying_who_preached_leaves_the_subject_alone(client):
+    a_service("service-a")
+    client.put("/services/service-a/about", json={"sermonTitle": "Rust", "series": "Onderweg"})
+    client.put("/services/service-a/about", json={"preacher": "Anna"})
+    said = client.get("/services/service-a").json()
+    assert (said["sermonTitle"], said["series"], said["preacher"]) == ("Rust", "Onderweg", "Anna")
+    client.put("/services/service-a/about", json={"sermonTitle": "Stilte", "series": ""})
+    said = client.get("/services/service-a").json()
+    assert (said["sermonTitle"], said["series"], said["preacher"]) == ("Stilte", "", "Anna")

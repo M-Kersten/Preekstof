@@ -199,6 +199,17 @@ export default function BrandPanel({ tab: opensOn = 'church', onClose }: Props) 
     }
   }
 
+  /** Left and right walk the tabs, as they do in any tab bar. */
+  const stepTab = (e: React.KeyboardEvent) => {
+    const step = e.key === 'ArrowRight' ? 1 : e.key === 'ArrowLeft' ? -1 : 0
+    if (!step) return
+    e.preventDefault()
+    const at = TABS.findIndex((t) => t.id === tab)
+    const next = TABS[(at + step + TABS.length) % TABS.length].id
+    setTab(next)
+    document.getElementById(`brandtab-${next}`)?.focus()
+  }
+
   const shell = (children: React.ReactNode, foot?: React.ReactNode) => (
     <div
       className="sheet"
@@ -209,7 +220,7 @@ export default function BrandPanel({ tab: opensOn = 'church', onClose }: Props) 
       <div className="sheet-box wide">
         {/* The chrome stays put and only the body scrolls, so the tabs and the save button
             are where you left them however far down a tab runs. */}
-        <header>
+        <header className={brand ? 'with-tabs' : ''}>
           <div className="sheet-title">
             <div>
               <h2>Merk van de kerk</h2>
@@ -237,8 +248,11 @@ export default function BrandPanel({ tab: opensOn = 'church', onClose }: Props) 
             </div>
             <button className="bare" onClick={close} aria-label="Sluiten">✕</button>
           </div>
+          {/* Tabs that look like tabs: a row of short names along the edge of the header,
+              the open one underlined. As four bordered cards with a sentence each they read
+              as four buttons that would do something. */}
           {brand && (
-            <div className="brand-tabs" role="tablist" aria-label="Onderdelen van het merk">
+            <div className="brand-tabs" role="tablist" aria-label="Onderdelen van het merk" onKeyDown={stepTab}>
               {TABS.map((t) => (
                 <button
                   key={t.id}
@@ -246,11 +260,12 @@ export default function BrandPanel({ tab: opensOn = 'church', onClose }: Props) 
                   id={`brandtab-${t.id}`}
                   aria-selected={tab === t.id}
                   aria-controls={`brandpane-${t.id}`}
+                  tabIndex={tab === t.id ? 0 : -1}
+                  title={t.says}
                   className={tab === t.id ? 'on' : ''}
                   onClick={() => setTab(t.id)}
                 >
-                  <strong>{t.label}</strong>
-                  <span>{t.says}</span>
+                  {t.label}
                 </button>
               ))}
             </div>
@@ -285,6 +300,7 @@ export default function BrandPanel({ tab: opensOn = 'church', onClose }: Props) 
           onChange={edit}
           onLogosChanged={loadLogos}
           onError={fail}
+          onToChurch={() => setTab('church')}
         />
       )}
     </>,

@@ -782,6 +782,9 @@ export const serviceApi = {
     request<Service>(`/services/${id}/accuracy`, json('PUT', { accurate })),
   setAbout: (id: string, sermonTitle: string, series: string) =>
     request<Service>(`/services/${id}/about`, json('PUT', { sermonTitle, series })),
+  /** Who preached, for a church that does not fill it in on its own page. */
+  setPreacher: (id: string, preacher: string) =>
+    request<Service>(`/services/${id}/about`, json('PUT', { preacher })),
   /** Only the sermon, or a whole service with singing and notices around it. */
   setSermonOnly: (id: string, sermonOnly: boolean) =>
     request<Service>(`/services/${id}/sermon-only`, json('PUT', { sermonOnly })),

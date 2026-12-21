@@ -1571,11 +1571,22 @@ def transcribe_service(service_id: str):
 
 
 @app.put("/services/{service_id}/about", response_model=ServiceDetail)
-def update_about(service_id: str, sermonTitle: str = Body(default="", embed=True),
-                 series: str = Body(default="", embed=True)):
-    """What the preaching is about, when the church knows beforehand. Helps both passes."""
+def update_about(service_id: str, sermonTitle: str | None = Body(default=None, embed=True),
+                 series: str | None = Body(default=None, embed=True),
+                 preacher: str | None = Body(default=None, embed=True)):
+    """What the preaching is about and who preached, when the church knows. Helps both passes.
+
+    Only what is sent changes. The preacher is here because plenty of churches leave that
+    field empty on Kerkdienstgemist, and a list of services that all read "Kerkdienst
+    ochtend" tells one Sunday from the next by date alone.
+    """
     service = get_service(service_id)
-    service.sermonTitle, service.series = sermonTitle.strip(), series.strip()
+    if sermonTitle is not None:
+        service.sermonTitle = sermonTitle.strip()
+    if series is not None:
+        service.series = series.strip()
+    if preacher is not None:
+        service.preacher = preacher.strip()
     save_service(service)
     return service_detail(service)
 

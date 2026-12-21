@@ -16,6 +16,7 @@ import Still from './Still'
 import Steps from './Steps'
 import Explain from './Explain'
 import Option from './Option'
+import Preacher from './Preacher'
 
 const STORAGE_KEY = 'service'
 const POINT_FIRST = 'pointFirst' // wait for the sermon to be pointed out before writing out
@@ -45,9 +46,9 @@ const STATUS_TEXT: Record<Service['status'], string> = {
   transcribed: 'De tekst is klaar, nog wat ruw. Lees hem hieronder door en knip er zelf een fragment uit, of laat de computer de beste momenten zoeken. Wat je kiest wordt straks woord voor woord opnieuw uitgeschreven.',
   analyzing: 'De dienst wordt doorgelezen op momenten die als losse video werken. Lees zelf vast mee hieronder: wat je nu uitknipt blijft staan als het zoeken klaar is.',
   ready:
-    'Hieronder staan de fragmenten, de beste bovenaan, met wat je zelf knipte erboven. Beluister ze, vink aan wat je wilt gebruiken en pas zo nodig het begin en einde aan. Klik daarna onderaan op Gekozen fragmenten verwerken.',
+    'Hieronder staan de fragmenten, de beste bovenaan, met wat je zelf knipte erboven. Beluister ze, vink aan wat je wilt gebruiken en pas zo nodig het begin en einde aan. Klik daarna onderaan op Maak clips.',
   processing: 'De gekozen fragmenten worden uit de opname geknipt, netjes uitgeschreven en op de spreker gezet. Dit duurt ongeveer een halve minuut per fragment.',
-  complete: 'De clips staan klaar bij Gemaakte clips. Open een clip om de ondertitels na te kijken, het beeldkader te kiezen en de video te maken.',
+  complete: 'De clips staan klaar onder Clips van deze dienst. Open er een om de ondertitels na te kijken, het beeldkader te kiezen en de video te maken.',
   error: 'Probeer de laatste stap opnieuw. Blijft het misgaan, geef de melding hieronder dan door aan degene die de app beheert.',
 }
 
@@ -159,6 +160,10 @@ export default function ServiceView({ onOpenClip, onLooseClip }: Props) {
   const [tab, setTab] = useState<'moments' | 'text'>('text')
   // The settings of a service that already has fragments, folded open for a moment.
   const [tune, setTune] = useState(false)
+  // The clips that were there when making more began, so the new ones can be pointed out.
+  const madeBefore = useRef<Set<string> | null>(null)
+  const [fresh, setFresh] = useState<Set<string>>(new Set())
+  const madeRef = useRef<HTMLDivElement>(null)
 
   const fail = (e: unknown) => {
     if (e instanceof ApiError && e.offline) {
@@ -238,7 +243,20 @@ export default function ServiceView({ onOpenClip, onLooseClip }: Props) {
     setPlaying(null)
     setTime(0)
     setTune(false)
+    setFresh(new Set())
+    madeBefore.current = null
   }, [service?.id])
+
+  // Making the clips is over: put the new ones in front of you, wherever you had scrolled to.
+  useEffect(() => {
+    if (!service || !madeBefore.current || BUSY.has(service.status)) return
+    const before = madeBefore.current
+    madeBefore.current = null
+    const added = service.clips.filter((c) => !before.has(c.projectId)).map((c) => c.projectId)
+    if (added.length === 0) return
+    setFresh(new Set(added))
+    requestAnimationFrame(() => madeRef.current?.scrollIntoView({ behavior: 'smooth', block: 'start' }))
+  }, [service])
 
   // The stretch the player is playing for a fragment, and where it has to stop. timeupdate
   // only comes four times a second, which would let a quarter of a second past the cut be
@@ -445,6 +463,7 @@ export default function ServiceView({ onOpenClip, onLooseClip }: Props) {
     try {
       await serviceApi.saveCandidates(service.id, service.candidates)
       dirty.current = false
+      madeBefore.current = new Set(service.clips.map((c) => c.projectId))
       setService(await serviceApi.processSelected(service.id))
     } catch (e) {
       fail(e)
@@ -487,7 +506,7 @@ export default function ServiceView({ onOpenClip, onLooseClip }: Props) {
   // back on the start page, with what went wrong above the choices.
   const opened = Boolean(service && (hasVideo || service.status === 'fetching'))
   // The services from the church's own page that are already in, by the address they came from.
-  const fetched = Object.fromEntries(earlier.filter((s) => s.link).map((s) => [s.link!, s.id]))
+  const fetched = Object.fromEntries(earlier.filter((s) => s.link).map((s) => [s.link!, { id: s.id, preacher: s.preacher }]))
   const tally = [
     own.length > 0 ? `${own.length} zelf geknipt` : '',
     `${proposed.length} voorgesteld`,
@@ -633,7 +652,14 @@ export default function ServiceView({ onOpenClip, onLooseClip }: Props) {
                 <h2>{hasVideo ? service.title : service.status === 'error' ? 'Deze link werkte niet' : STATUS_LABEL[service.status]}</h2>
                 {hasVideo && (
                   <span className="meta">
-                    {service.preacher && <span className="preacher">{service.preacher} · </span>}
+                    <Preacher
+                      key={service.id}
+                      serviceId={service.id}
+                      preacher={service.preacher}
+                      onSaved={(preacher) => setService((now) => (now ? { ...now, preacher } : now))}
+                      onError={fail}
+                    />
+                    {' · '}
                     {formatTime(service.sourceInfo!.duration)} · {service.sourceInfo!.width}×{service.sourceInfo!.height}
                   </span>
                 )}
@@ -771,6 +797,25 @@ export default function ServiceView({ onOpenClip, onLooseClip }: Props) {
             )}
           </section>
 
+          {service.clips.length > 0 && (
+            <div ref={madeRef} className="made-anchor">
+              <Section
+                className="made-clips"
+                title="Clips van deze dienst"
+                intro="Open een clip om de ondertitels na te kijken, het beeld te kiezen en de video te maken."
+              >
+                <MadeClips
+                  clips={service.clips}
+                  candidates={service.candidates}
+                  disabled={service.status === 'processing'}
+                  fresh={fresh}
+                  onOpen={onOpenClip}
+                  onRemove={removeClip}
+                />
+              </Section>
+            </div>
+          )}
+
           {service.transcript && (
             <Section
               title="De dienst"
@@ -844,17 +889,10 @@ export default function ServiceView({ onOpenClip, onLooseClip }: Props) {
             </Section>
           )}
 
-          {(service.candidates.length > 0 || service.clips.length > 0) && (
+          {/* Only what is still to do sits down here: the choice, and the wait while it is
+              made. The clips themselves have their own list above, where they stay. */}
+          {service.candidates.length > 0 && (service.status === 'processing' || selectedCount > 0 || service.clips.length === 0) && (
             <div className="dock">
-              <MadeClips
-                clips={service.clips}
-                candidates={service.candidates}
-                disabled={service.status === 'processing'}
-                onOpen={onOpenClip}
-                onRemove={removeClip}
-              />
-              {/* Making the clips takes a while now that the speaker is looked for in each
-                  of them, and the button that started it is down here, not up in the card. */}
               {service.status === 'processing' ? (
                 <div className={`progress dock-busy ${progress ? 'busy' : 'waiting'}`}>
                   <div className="bar"><div style={{ width: `${progress ?? 0}%` }} /></div>
@@ -873,14 +911,16 @@ export default function ServiceView({ onOpenClip, onLooseClip }: Props) {
                     </span>
                   </div>
                 </div>
-              ) : service.candidates.length > 0 && (
+              ) : (
                 <div className="row">
                   <span>
-                    {selectedCount === 0 ? 'Nog geen fragment gekozen' : selectedCount === 1 ? '1 fragment gekozen' : `${selectedCount} fragmenten gekozen`}
+                    {selectedCount === 0
+                      ? 'Vink de fragmenten aan die een clip moeten worden'
+                      : selectedCount === 1 ? '1 fragment gekozen' : `${selectedCount} fragmenten gekozen`}
                     {busy && selectedCount > 0 && <span className="meta"> · wacht tot het zoeken klaar is</span>}
                   </span>
                   <button className="primary" disabled={busy || selectedCount === 0} onClick={processSelected}>
-                    Gekozen fragmenten verwerken
+                    {selectedCount === 0 ? 'Maak clips' : selectedCount === 1 ? 'Maak 1 clip' : `Maak ${selectedCount} clips`}
                   </button>
                 </div>
               )}

@@ -5,8 +5,9 @@ lines to go with it, three times over, because Instagram, Facebook and a WhatsAp
 want something different. That is the step where a volunteer on a Monday evening gives up
 and posts the clip with only its title under it.
 
-The model knows the clip by now, so it writes those lines. What it writes is only the body.
-Everything that has to be exactly right is added by the app afterwards, from what the
+The model knows the clip by now, so it writes those lines: the body, a title for YouTube,
+which asks for one before anything else, and a word to head the post with, the way many
+churches open theirs ("GENADE · Wat je niet kunt verdienen ..."). Everything that has to be exactly right is added by the app afterwards, from what the
 church set once: the link to the whole service, the hashtags every post carries, the Bible
 passage. A model that writes a link can write a wrong one, and a wrong link under a church's
 post is worse than none.
@@ -16,6 +17,7 @@ What it does write is checked where it can be:
     a quote has to stand in the clip word for word, or that text is not used,
     a Bible passage has to be named in the clip or in what the church said about the
     service, book and numbers both, or it is dropped,
+    a quote in the title has to stand in the clip too, or the clip's own title is used,
     and hashtags and links it put in anyway are taken out again.
 
 Without a key, or when the model cannot be reached, the texts are built from the clip's
@@ -39,12 +41,20 @@ from .models import (Project, ShareSettings, Transcript, load_service, load_tran
 ON = settings.text("WRITE_POSTS", "1").strip().lower() not in ("0", "false", "nee", "off")
 EFFORT = settings.choice("POST_EFFORT", ("low", "medium", "high", "xhigh", "max"), "low")
 
-Platform = Literal["instagram", "facebook", "whatsapp"]
-PLATFORMS: tuple[Platform, ...] = ("instagram", "facebook", "whatsapp")
+Platform = Literal["instagram", "facebook", "youtube", "whatsapp"]
+PLATFORMS: tuple[Platform, ...] = ("instagram", "facebook", "youtube", "whatsapp")
+TITLE = "title"  # the YouTube title, kept and edited next to the texts
+WRITTEN: tuple[Platform, ...] = ("instagram", "facebook", "whatsapp")  # YouTube gets Instagram's
+HEADED: tuple[Platform, ...] = ("instagram", "facebook")  # the posts a church opens with a word
+DOT = " · "  # between that word and the text: a raised dot, the way it is typed on a phone
 
 TOPICAL_TAGS = 4  # hashtags of the clip's own, on top of the church's
 INSTAGRAM_TAGS = 6  # all of them together, which is where Instagram stops rewarding more
 FACEBOOK_TAGS = 3  # the church's own only; on Facebook a row of tags reads as spam
+YOUTUBE_TAGS = 3  # YouTube shows the first three above the title, and no more
+TITLE_MOST = 100  # YouTube refuses a longer title
+HEADING_WORDS = 2  # a heading is a word; two at most ("HEILIGE GEEST")
+HEADING_MOST = 24  # characters, so it stays a heading and not a sentence in capitals
 QUOTE_WORDS = 3  # shorter than this between quotation marks is an expression, not a quote
 DEFAULT_CHURCH = "Example Church"  # what an install that was never set up is called
 
@@ -57,6 +67,8 @@ class PostDraft(BaseModel):
     whatsapp: str = ""
     hashtags: list[str] = []
     bible: str = ""  # "Efeziërs 2:8", only when the clip names it
+    heading: str = ""  # one word over the post, "genade"; written in capitals when it is used
+    title: str = ""  # for YouTube, which asks for a title before anything else
 
 
 class Post(BaseModel):
@@ -64,10 +76,12 @@ class Post(BaseModel):
     by: Literal["model", "template"] = "template"
     note: str = ""  # why the model did not write it, when it did not
     written: str = ""
-    own: dict[str, str] = {}  # what somebody rewrote by hand, per platform; wins over the draft
+    own: dict[str, str] = {}  # what somebody rewrote by hand, per platform and the title; wins over the draft
 
 
 class LlmPost(BaseModel):
+    titel: str
+    kop: str
     instagram: str
     facebook: str
     whatsapp: str
@@ -79,15 +93,23 @@ SYSTEM = """Je schrijft de tekst die een kerk onder een korte video op social me
 video is een fragment uit een kerkdienst, meestal uit de preek. Je krijgt wat er in het \
 fragment gezegd wordt en wat de kerk over de dienst weet.
 
-Schrijf drie teksten, elk voor een andere plek:
+Geef eerst:
+- titel: de titel waaronder het fragment op YouTube komt. Eén korte zin van hooguit zestig \
+tekens die zegt waar het om draait, bijvoorbeeld "Je hoeft het niet alleen te dragen" of "Wat \
+doe je met een onrustig hart". Geen punt aan het eind.
+- kop: één woord dat als kopje boven de post staat en het onderwerp noemt, bijvoorbeeld \
+genade, onrust of advent. Twee woorden alleen als het onderwerp er twee heeft. De kerk zet het \
+in hoofdletters voor de tekst, dus begin de teksten hieronder niet met hetzelfde woord.
+
+Schrijf dan drie teksten, elk voor een andere plek:
 - instagram: twee tot vier korte zinnen. De eerste zin laat iemand die voorbij scrolt stoppen, \
 zonder te overdrijven. Je mag eindigen met een vraag aan de lezer.
 - facebook: drie tot vijf zinnen, met iets meer context: uit welke dienst, wie er sprak, \
 waar het over ging. Hier lezen vooral mensen uit de eigen gemeente en hun omgeving.
 - whatsapp: een of twee zinnen, zoals je het doorstuurt naar iemand die je kent.
 
-Zet in geen van de drie een hashtag, een link, een oproep om de hele dienst te kijken of de \
-bijbeltekst als losse regel. Die regels zet de kerk er zelf onder.
+Zet in de titel en in de drie teksten geen hashtag, geen link, geen oproep om de hele dienst \
+te kijken en geen bijbeltekst als losse regel. Die regels zet de kerk er zelf onder.
 
 Geef daarnaast:
 - hashtags: twee tot vier onderwerpen van dit fragment, elk als een los woord zonder hekje, in \
@@ -173,7 +195,7 @@ def tidy_share(share: ShareSettings) -> ShareSettings:
     from . import formats
 
     return ShareSettings(shapes=formats.extras(share.shapes), address=share.address,
-                         hashtags=tags(share.hashtags, 12), link=tidy_link(share.link))
+                         hashtags=tags(share.hashtags, 12), link=tidy_link(share.link), heading=share.heading)
 
 
 # --- checking what came back ------------------------------------------------------------
@@ -210,6 +232,31 @@ def clean(body: str) -> str:
     body = re.sub(r"(?<!\w)#\w+", "", body)
     lines = [" ".join(line.split()) for line in body.strip().splitlines()]
     return "\n".join(lines).strip()
+
+
+def tidy_title(text: str) -> str:
+    """A title the way YouTube takes it: one line, no full stop, no tags, within its limit.
+
+    Quotation marks around the whole of it go; those inside stay, and are checked like any
+    other quote. Too long is cut back to the last whole word.
+    """
+    line = " ".join(clean(text).split())
+    if len(line) > 1 and line[0] in "\"“”„'‘’" and line[-1] in "\"“”'‘’":
+        line = line[1:-1].strip()
+    line = line.rstrip(".").strip()
+    if len(line) > TITLE_MOST:
+        cut = line[:TITLE_MOST + 1]
+        line = (cut.rsplit(" ", 1)[0] if " " in cut else cut[:TITLE_MOST]).rstrip(",;:·-–— ")
+    return line
+
+
+def tidy_heading(text: str) -> str:
+    """The word over a post, or nothing. Letters only: a heading is not a sentence or a tag."""
+    words = re.sub(r"[^\w\s-]+|[\d_]+", " ", text).split()
+    if not words or len(words) > HEADING_WORDS:
+        return ""
+    heading = " ".join(words)
+    return heading if len(heading) <= HEADING_MOST else ""
 
 
 # The books by the names Dutch Bibles give them, with the other spellings in use.
@@ -345,20 +392,26 @@ def template(facts: Facts) -> PostDraft:
     body = " ".join(part for part in (lead, facts.summary.strip()) if part)
     where = f" uit de dienst bij {facts.church}" if facts.church else " uit de dienst"
     whatsapp = f"Een moment{where}: {title}." if title else f"Een moment{where}."
-    return PostDraft(instagram=body, facebook=body, whatsapp=whatsapp)
+    # No heading: a word picked out of the title by rule would be the wrong one as often as not.
+    return PostDraft(instagram=body, facebook=body, whatsapp=whatsapp, title=tidy_title(title))
 
 
 def from_model(answer: LlmPost, facts: Facts) -> PostDraft:
     """What the model wrote, with everything it was not allowed to write taken out again."""
     fallback = template(facts)
     texts = {}
-    for platform in PLATFORMS:
+    for platform in WRITTEN:
         body = clean(getattr(answer, platform, "") or "")
         # A made-up quote under somebody's face is the one mistake a church cannot take back,
         # so a text with one is not used, however good the rest of it is.
         texts[platform] = body if body and honest(body, facts.spoken) else getattr(fallback, platform)
+    # Checked before tidying: a title that is a quote loses its quotation marks there, and a
+    # made-up quote should not pass as a title just because its marks were taken off.
+    said = answer.titel or ""
+    title = tidy_title(said) if honest(said, facts.spoken) else ""
     return PostDraft(**texts, hashtags=[t.lstrip("#") for t in tags(answer.hashtags, TOPICAL_TAGS)],
-                     bible=checked_passage(answer.bijbeltekst, facts.known))
+                     bible=checked_passage(answer.bijbeltekst, facts.known),
+                     heading=tidy_heading(answer.kop or ""), title=title or fallback.title)
 
 
 def ask_model(facts: Facts, address: str) -> PostDraft:
@@ -425,13 +478,25 @@ def save(project_id: str, post: Post) -> None:
     write_atomic(post_file(project_id), json.dumps(post.model_dump(), indent=2, ensure_ascii=False))
 
 
+def headed(body: str, heading: str) -> str:
+    """The body with its heading in front: "GENADE · Wat je niet kunt verdienen ..."."""
+    if not heading or not body:
+        return body
+    return f"{heading.upper()}{DOT}{body}"
+
+
 def assemble(draft: PostDraft, platform: str, share: ShareSettings, link: str, credit: str = "") -> str:
     """One finished text: the body, and under it the lines that are the church's own.
 
     `credit` is the line the music's licence asks for (music.attribution). It goes under
     every text, WhatsApp included: wherever the video goes, the credit goes with it.
+
+    YouTube gets the Instagram text: both are read by somebody who scrolled past and does
+    not know the church. Its title is not in here; that has a field of its own on YouTube.
     """
-    body = getattr(draft, platform, "").strip()
+    body = getattr(draft, "instagram" if platform == "youtube" else platform, "").strip()
+    if platform in HEADED and share.heading:
+        body = headed(body, draft.heading)
     passage = f"Bijbelgedeelte: {draft.bible}" if any(ch.isdigit() for ch in draft.bible) else ""
     if platform == "whatsapp":
         said = f"{body}\n{link}".strip() if link else body
@@ -439,10 +504,21 @@ def assemble(draft: PostDraft, platform: str, share: ShareSettings, link: str, c
     if platform == "instagram":
         tail = "De hele dienst terugkijken? De link staat in onze bio." if link else ""
         row = " ".join(tags(share.hashtags + draft.hashtags, INSTAGRAM_TAGS))
+    elif platform == "youtube":
+        tail = f"De hele dienst terugkijken: {link}" if link else ""
+        row = " ".join(tags(share.hashtags + draft.hashtags, YOUTUBE_TAGS))
     else:
         tail = f"De hele dienst terugkijken: {link}" if link else ""
         row = " ".join(tags(share.hashtags, FACEBOOK_TAGS))
     return "\n\n".join(part for part in (body, passage, tail, credit, row) if part)
+
+
+def title_of(project: Project, post: Post) -> str:
+    """The YouTube title: the one typed by hand, else the one written, else the clip's own.
+
+    A text written before the app wrote titles has none, and the clip's title is a good one.
+    """
+    return post.own.get(TITLE) or post.draft.title or tidy_title(project.title or "")
 
 
 def credited(text: str, credit: str) -> str:
@@ -466,19 +542,26 @@ def view(project: Project, post: Post | None = None) -> dict | None:
     credit = music.attribution(project.music.file)
     texts = {p: credited(post.own[p], credit) if post.own.get(p) else assemble(post.draft, p, brand.share, link, credit)
              for p in PLATFORMS}
-    return {"texts": texts, "own": sorted(post.own), "bible": post.draft.bible, "by": post.by,
-            "note": post.note, "written": post.written, "link": link, "linkFrom": where}
+    return {"texts": texts, "title": title_of(project, post), "own": sorted(post.own), "bible": post.draft.bible,
+            "by": post.by, "note": post.note, "written": post.written, "link": link, "linkFrom": where}
 
 
 def edit(project: Project, platform: str, text: str) -> dict | None:
-    """Keep what somebody changed by hand. Putting it back the way it was undoes the edit."""
-    if platform not in PLATFORMS:
+    """Keep what somebody changed by hand. Putting it back the way it was undoes the edit.
+
+    `platform` is one of PLATFORMS, or TITLE for the title YouTube asks for.
+    """
+    if platform not in (*PLATFORMS, TITLE):
         raise ValueError(f"Onbekende plek: {platform}")
     post = load(project.id) or Post()
-    brand = brands.active()
-    link, _where = link_for(project, brand.share, brand.church.kerkdienstgemistStation)
-    credit = music.attribution(project.music.file)
-    made = assemble(post.draft, platform, brand.share, link, credit).strip()
+    if platform == TITLE:
+        text = " ".join(text.split())  # a title is one line, however it was pasted
+        made = (post.draft.title or tidy_title(project.title or "")).strip()
+    else:
+        brand = brands.active()
+        link, _where = link_for(project, brand.share, brand.church.kerkdienstgemistStation)
+        credit = music.attribution(project.music.file)
+        made = assemble(post.draft, platform, brand.share, link, credit).strip()
     if not text.strip() or text.strip() == made:
         post.own.pop(platform, None)
     else:

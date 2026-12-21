@@ -11,7 +11,7 @@ import WordsTab, { type WordGroup } from './brand/WordsTab'
 export type BrandTab = 'church' | 'words' | 'outro' | 'share'
 
 /** What a brand saved before sharing existed gets, instead of nothing at all. */
-const NO_SHARE: ShareSettings = { shapes: [], address: 'je', hashtags: [], link: '' }
+const NO_SHARE: ShareSettings = { shapes: [], address: 'je', hashtags: [], link: '', heading: true }
 
 const TABS: { id: BrandTab; label: string; says: string }[] = [
   { id: 'church', label: 'Gegevens', says: 'Naam, diensttijden en Instagram van deze kerk' },

@@ -267,6 +267,9 @@ class ShareSettings(BaseModel):
     address: Address = "je"
     hashtags: list[str] = []  # under every post, before the ones that belong to the clip
     link: str = ""  # where the whole service can be watched; empty: the page it came from
+    # Open the Instagram and Facebook text with one word in capitals and a raised dot,
+    # "GENADE · ...", the way a church heads its other posts too.
+    heading: bool = True
 
 
 # --- storage -----------------------------------------------------------------

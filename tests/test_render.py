@@ -255,3 +255,71 @@ def test_warnings_are_kept_once_each_with_their_count():
     assert kept[0].endswith("(3×)") and "backward in time" in kept[0]
     assert kept[1].endswith("(2×)")
     assert renderer.warnings_worth_keeping("") == []
+
+
+# --- the end of the clip ---------------------------------------------------------------------
+
+
+@pytest.fixture(scope="module")
+def end_screen(tmp_path_factory):
+    """A plain end screen of three seconds, without sound, the way outro.py makes one."""
+    path = tmp_path_factory.mktemp("outro") / "outro.mp4"
+    subprocess.run(
+        ["ffmpeg", "-y", "-v", "error", "-f", "lavfi", "-i", "color=c=0x9B1B3A:s=1080x1920:r=30:d=3",
+         "-f", "lavfi", "-i", "anullsrc=r=48000:cl=stereo", "-t", "3",
+         "-c:v", "libx264", "-preset", "ultrafast", "-pix_fmt", "yuv420p", "-c:a", "aac", str(path)], check=True)
+    return path
+
+
+def brightness(path: Path, at: float) -> float:
+    """How light the frame at `at` seconds is, from 0 (black) to 255."""
+    raw = subprocess.run(["ffmpeg", "-v", "error", "-ss", f"{at:.3f}", "-i", str(path), "-frames:v", "1",
+                          "-vf", "scale=27:48,format=gray", "-f", "rawvideo", "-"], capture_output=True, check=True).stdout
+    return sum(raw) / len(raw)
+
+
+def test_the_clip_melts_into_the_end_screen_and_the_whole_goes_to_black(clip, end_screen, tmp_path):
+    subs = write_ass(Transcript(segments=[Segment(start=0.2, end=3.8, text="Tot het einde")]), Style(), OUT,
+                     tmp_path / "subs.ass")
+    out = tmp_path / "ended.mp4"
+    renderer.render_video(clip, renderer.probe(clip), subs, OUT, out, outro=end_screen)
+    blend, end = renderer.ending(4.0, 3.0)
+    made = renderer.probe(out)
+    assert made.duration == pytest.approx(4.0 + 3.0 - blend, abs=0.1), "the dissolve is seen once, not added"
+    shown = brightness(out, 4.0 + 0.2)
+    assert brightness(out, made.duration - 0.05) < shown / 4, "the last frame is close to black"
+    assert renderer.sound_drift(out) < NEAR
+
+
+def test_the_dissolve_and_the_fade_are_in_the_command(clip, end_screen, tmp_path):
+    info, closing = renderer.probe(clip), renderer.probe(end_screen)
+    argv, total = renderer.build_command(clip, info, tmp_path / "s.ass", end_screen, closing, OUT, tmp_path / "o.mp4")
+    graph = argv[argv.index("-filter_complex") + 1]
+    blend, end = renderer.ending(info.duration, closing.duration)
+    assert total == pytest.approx(info.duration + closing.duration - blend)
+    assert f"xfade=transition=fade:duration={blend:.3f}:offset={info.duration - blend:.3f}" in graph
+    assert "acrossfade" in graph
+    assert f"fade=t=out:st={total - end:.3f}" in graph and f"afade=t=out:st={total - end:.3f}" in graph
+
+
+def test_without_an_end_screen_only_the_voice_is_faded_and_nothing_goes_black(clip, tmp_path):
+    info = renderer.probe(clip)
+    argv, total = renderer.build_command(clip, info, tmp_path / "s.ass", None, None, OUT, tmp_path / "o.mp4")
+    graph = argv[argv.index("-filter_complex") + 1]
+    assert total == info.duration
+    assert "xfade" not in graph and "fade=t=out:st" not in graph.replace("afade=t=out:st", "")
+    assert f"afade=t=out:st={info.duration - renderer.TAIL:.3f}" in graph
+
+
+def test_a_short_end_screen_keeps_a_moment_of_its_own_between_the_two():
+    assert renderer.ending(30.0, 5.0) == (renderer.DISSOLVE, renderer.END_FADE)
+    blend, end = renderer.ending(30.0, 1.0)
+    assert blend + end < 1.0 and blend > 0
+    assert renderer.ending(0.4, 5.0)[0] == pytest.approx(0.2), "never more than half the clip"
+
+
+def test_the_music_fades_along_a_curve_and_ends_with_the_clip():
+    from backend.models import MusicSettings
+
+    chain = renderer.music_filter(MusicSettings(file="x.mp3", fadeOut=2.0), 20.0, 3)
+    assert f"afade=t=out:st=18.000:d=2.000:curve={renderer.MUSIC_CURVE}" in chain

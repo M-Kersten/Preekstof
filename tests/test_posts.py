@@ -25,7 +25,8 @@ def facts(**fields) -> posts.Facts:
 
 
 def answer(**fields) -> posts.LlmPost:
-    base = {"instagram": "Genade is geen beloning. Wat verandert er als je dat gelooft?",
+    base = {"titel": "Genade is een geschenk", "kop": "genade",
+            "instagram": "Genade is geen beloning. Wat verandert er als je dat gelooft?",
             "facebook": "In de dienst ging het over genade.",
             "whatsapp": "Een mooi stuk over genade.",
             "hashtags": ["genade"], "bijbeltekst": ""}
@@ -72,6 +73,43 @@ def test_hashtags_and_links_in_the_body_are_taken_out():
 def test_hashtags_are_made_the_way_instagram_reads_them():
     assert posts.tags(["Genade", "#Hoop", "heilige geest", "genade", "", "2026"], 5) == [
         "#genade", "#hoop", "#heiligegeest"]
+
+
+# --- the title and the heading ------------------------------------------------------------
+
+
+def test_the_title_and_the_heading_come_through():
+    made = posts.from_model(answer(), facts())
+    assert made.title == "Genade is een geschenk" and made.heading == "genade"
+
+
+def test_a_title_is_one_line_without_a_full_stop_or_quotation_marks_around_it():
+    assert posts.tidy_title('  "Genade is een geschenk."\n') == "Genade is een geschenk"
+    assert posts.tidy_title("Genade #genade op www.kerk.nl") == "Genade op"
+
+
+def test_a_title_stops_where_youtube_does():
+    long = "woord " * 40
+    tidy = posts.tidy_title(long)
+    assert len(tidy) <= posts.TITLE_MOST and tidy.endswith("woord")
+    assert len(posts.tidy_title("x" * 150)) == posts.TITLE_MOST
+
+
+def test_a_title_with_a_made_up_quote_gives_way_to_the_clips_own():
+    made = posts.from_model(answer(titel='"God maakt iedereen rijk en gezond"'), facts())
+    assert made.title == "Genade is geen beloning"
+
+
+def test_a_heading_is_a_word_or_two_and_nothing_else():
+    assert posts.tidy_heading("Genade") == "Genade"
+    assert posts.tidy_heading("#heilige geest!") == "heilige geest"
+    assert posts.tidy_heading("genade is een geschenk") == ""
+    assert posts.tidy_heading("2026") == ""
+
+
+def test_the_plain_texts_take_the_clips_title_and_no_heading():
+    plain = posts.template(facts())
+    assert plain.title == "Genade is geen beloning" and plain.heading == ""
 
 
 # --- the Bible passage ----------------------------------------------------------------
@@ -140,6 +178,29 @@ def test_instagram_gets_the_passage_the_link_in_bio_and_all_the_tags():
     text = posts.assemble(draft(), "instagram", ShareSettings(hashtags=["#dekerk"]), "https://kerk.nl/dienst")
     assert text == ("Tekst voor Instagram.\n\nBijbelgedeelte: Efeziërs 2:8\n\n"
                     "De hele dienst terugkijken? De link staat in onze bio.\n\n#dekerk #genade #hoop")
+
+
+def test_instagram_and_facebook_open_with_the_heading_in_capitals_and_a_raised_dot():
+    for platform in ("instagram", "facebook"):
+        text = posts.assemble(draft(heading="genade"), platform, ShareSettings(), "")
+        assert text.startswith("GENADE · Tekst voor ")
+
+
+def test_whatsapp_and_youtube_have_no_heading():
+    for platform in ("whatsapp", "youtube"):
+        assert "GENADE" not in posts.assemble(draft(heading="genade"), platform, ShareSettings(), "")
+
+
+def test_a_church_that_does_not_head_its_posts_gets_none():
+    text = posts.assemble(draft(heading="genade"), "instagram", ShareSettings(heading=False), "")
+    assert text.startswith("Tekst voor Instagram.")
+
+
+def test_youtube_gets_the_instagram_text_the_link_itself_and_three_tags():
+    text = posts.assemble(draft(), "youtube", ShareSettings(hashtags=["#dekerk", "#utrecht"]), "https://kerk.nl/dienst")
+    assert text.startswith("Tekst voor Instagram.")
+    assert "De hele dienst terugkijken: https://kerk.nl/dienst" in text
+    assert text.endswith("#dekerk #utrecht #genade")
 
 
 def test_facebook_gets_the_link_itself_and_only_the_churchs_own_tags():
@@ -349,6 +410,25 @@ def test_the_window_asks_for_the_texts_and_gets_them(client):
     assert state["by"] == "model" and state["bible"] == "Efeziërs 2:8"
     assert state["linkFrom"] == "dienst"
     assert "https://kerkdienstgemist.nl" in state["texts"]["facebook"]
+    assert state["title"] == "Genade is een geschenk"
+    assert state["texts"]["instagram"].startswith("GENADE · ")
+    assert set(state["texts"]) == {"instagram", "facebook", "youtube", "whatsapp"}
+
+
+def test_the_title_can_be_changed_by_hand_and_put_back(client):
+    a_clip()
+    client.post("/projects/clip/post")
+    written(client)
+    state = client.put("/projects/clip/post", json={"platform": "title", "text": "Mijn\neigen  titel"}).json()["post"]
+    assert state["title"] == "Mijn eigen titel" and state["own"] == ["title"]
+    state = client.put("/projects/clip/post", json={"platform": "title", "text": "Genade is een geschenk"}).json()["post"]
+    assert state["own"] == [] and state["title"] == "Genade is een geschenk"
+
+
+def test_a_text_written_before_there_were_titles_gets_the_clips_own(folders):
+    project = a_clip()
+    posts.save("clip", posts.Post(draft=posts.PostDraft(instagram="Oud.")))
+    assert posts.view(project)["title"] == "Genade is geen beloning"
 
 
 def test_a_text_changed_by_hand_is_kept_and_wins(client):
@@ -397,8 +477,10 @@ def test_the_settings_are_saved_on_the_brand(client):
     assert answer_.status_code == 200
     kept = brands.active().share
     assert kept.shapes == ["1x1"] and kept.address == "u" and kept.hashtags == ["#kerk"]
-    assert kept.link == "https://kerk.nl"
+    assert kept.link == "https://kerk.nl" and kept.heading, "a brand saved before the heading existed heads its posts"
     assert client.get("/share").json()["address"] == "u"
+    client.put("/share", json={"shapes": [], "address": "je", "hashtags": [], "link": "", "heading": False})
+    assert brands.active().share.heading is False
 
 
 def test_a_link_that_is_not_one_is_refused_with_a_reason(client):
@@ -421,7 +503,7 @@ def test_making_a_video_writes_the_text_alongside_the_first_time(client, monkeyp
 CREDIT = "'Hymn' by Scott Buckley - released under CC-BY 4.0. www.scottbuckley.com.au"
 
 
-@pytest.mark.parametrize("platform", ["instagram", "facebook", "whatsapp"])
+@pytest.mark.parametrize("platform", ["instagram", "facebook", "youtube", "whatsapp"])
 def test_the_music_credit_goes_under_every_text(platform):
     text = posts.assemble(draft(), platform, ShareSettings(hashtags=["#dekerk"]), "https://kerk.nl/dienst", CREDIT)
     assert CREDIT in text

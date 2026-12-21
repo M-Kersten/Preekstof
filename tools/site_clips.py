@@ -7,7 +7,7 @@ the app made them (9:16, out of Delen en downloaden), two to five of them:
     .venv/bin/python -m tools.site_clips clip1.mp4 clip2.mp4 clip3.mp4
     .venv/bin/python -m tools.site_clips --seconds 6 --start 0 a.mp4 b.mp4 c.mp4
 
-Each becomes site/beeld/feed-<n>.mp4 (432×768, no sound, a few hundred kB) and a still of
+Each becomes site/beeld/feed-<n>.mp4 (540×960, no sound, a few hundred kB) and a still of
 its first frame, feed-<n>.webp, which the page shows until the film plays and to visitors who
 asked for less motion. The list of clips in site/index.html, between <!-- clips --> and
 <!-- /clips -->, is written again to match. Only clips of somebody who agreed to be on the
@@ -25,7 +25,7 @@ from pathlib import Path
 ROOT = Path(__file__).resolve().parent.parent
 BEELD = ROOT / "site" / "beeld"
 PAGE = ROOT / "site" / "index.html"
-WIDTH, HEIGHT = 432, 768  # twice the phone on the page, so it stays sharp on a phone's screen
+WIDTH, HEIGHT = 540, 960  # the phone on the page is 264 wide; twice that, for a sharp screen
 HEAVY = 2_000_000  # all clips together; the page is opened on phones, often not on wifi
 
 
@@ -47,7 +47,7 @@ def convert(source: Path, n: int, start: float, seconds: float) -> tuple[Path, P
     video, still = BEELD / f"feed-{n}.mp4", BEELD / f"feed-{n}.webp"
     subprocess.run(["ffmpeg", "-v", "error", "-y", "-ss", f"{start}", "-t", f"{seconds}", "-i", str(source),
                     "-an", "-vf", f"{crop}scale={WIDTH}:{HEIGHT}:flags=lanczos,fps=30,format=yuv420p",
-                    "-c:v", "libx264", "-profile:v", "high", "-preset", "slow", "-crf", "27",
+                    "-c:v", "libx264", "-profile:v", "high", "-preset", "slow", "-crf", "28",
                     "-movflags", "+faststart", str(video)], check=True)
     subprocess.run(["ffmpeg", "-v", "error", "-y", "-i", str(video), "-frames:v", "1",
                     "-c:v", "libwebp", "-quality", "78", str(still)], check=True)

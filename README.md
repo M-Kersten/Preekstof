@@ -868,11 +868,23 @@ service](#reading-the-shape-of-a-service)) unless somebody says otherwise.
 Half a run is tied to where it began: `partial.json` carries its `start`, and a run over another
 part starts over rather than carry on from seconds that mean something else.
 
-By default nothing waits: a recording that comes in is written out whole, as before. Whoever
-ticks **Eerst aanwijzen waar de preek zit** on the start screen has the chain stand still once
-the recording is in, until the sermon is pointed out and **Uitschrijven** is clicked. The choice
-is kept in the browser (`preekstof.pointFirst`). Fetching only the sermon from Kerkdienstgemist,
-and proposing the part from a quick first listen, are both left for later.
+By default the chain stands still once the recording is in, until the sermon is pointed out and
+the button under the card is clicked. A pilot church fetched a service from Kerkdienstgemist,
+meant to pick the sermon out of it, and watched the whole service being written out instead:
+the choice sat below the list of services, past the **Ophalen** buttons, and was off.
+
+**Zelf de preek aanwijzen** now sits right under the two source tabs, above the list and the
+drop zone, and its line says what follows in either state. It stays on the card while a
+recording is being fetched, so a long download is time to change your mind. Unticking it is
+kept in the browser (`preekstof.pointFirst` = `0`); nothing stored, or `1`, means wait. A
+recording the app already reads as the sermon alone (shorter than three quarters of an hour,
+see `structure.ALONE_UNDER`) has nothing to point out and is written out straight away.
+
+Once the app waits, **Alleen de preek uitschrijven** is the first thing in the card and open.
+The button names how much it is about to write out: **Preek uitschrijven** with a part,
+**Hele opname uitschrijven** without one, plain **Uitschrijven** for a recording that is the
+sermon alone. Fetching only the sermon from Kerkdienstgemist, and proposing the part from a
+quick first listen, are both left for later.
 
 **Stoppen** now also ends what would have followed by itself. Stopping the writing out put the
 service back at the step where the chain starts the writing out, so it began again at once.

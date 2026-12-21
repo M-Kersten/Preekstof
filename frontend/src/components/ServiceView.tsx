@@ -135,9 +135,11 @@ export default function ServiceView({ onOpenClip }: Props) {
   const [error, setError] = useState<string | null>(null)
   const [saving, setSaving] = useState(false)
   const autoChain = useRef(false)
-  // Somebody who points out the sermon first has less written out, and waits less. Kept
-  // between Sundays: whoever wants it this week wants it next week.
-  const [pointFirst, setPointFirst] = useState(() => remembered(POINT_FIRST) === '1')
+  // Somebody who points out the sermon first has less written out, and waits less. On unless
+  // somebody switched it off: a pilot church fetched a service from Kerkdienstgemist, wanted
+  // to pick the sermon out of it, and watched the whole service being written out instead.
+  // Kept between Sundays: whoever wants it this week wants it next week.
+  const [pointFirst, setPointFirst] = useState(() => remembered(POINT_FIRST) !== '0')
   // The same choice where the chain can read it, and whether the chain is standing still for
   // it. Once it waits it keeps waiting: unticking the box is about next Sunday, and should
   // not set this recording off under somebody's hands.
@@ -218,9 +220,10 @@ export default function ServiceView({ onOpenClip }: Props) {
     }
     if (autoChain.current && service.status === 'uploaded') {
       // Asked to point out the sermon first: the chain waits at this step and picks up
-      // again when Uitschrijven is clicked.
+      // again when Uitschrijven is clicked. A recording that already is the sermon on its
+      // own (short, or said to be) has nothing to point out, so that one goes on.
       if (holding.current) return
-      if (waitFirst.current) holding.current = true
+      if (waitFirst.current && !service.sermonAlone) holding.current = true
       else serviceApi.transcribe(service.id).then(setService).catch(fail)
     } else if (autoChain.current && service.status === 'transcribed') {
       autoChain.current = false
@@ -471,7 +474,34 @@ export default function ServiceView({ onOpenClip }: Props) {
   // While a recording is being fetched there is nothing to choose; the card below says what
   // is happening. Once one is in, the card has the way back out.
   const showSource = !hasVideo && !busy
-  const waitsForPart = Boolean(service && hasVideo && service.status === 'uploaded' && !service.transcript && pointFirst)
+  const waitsForPart = Boolean(service && hasVideo && service.status === 'uploaded' && !service.transcript
+    && pointFirst && !service.sermonAlone)
+  // The button says how much is going to be written out, so a click on it is never a surprise.
+  const writeOut = service?.part ? 'Preek uitschrijven' : service?.sermonAlone ? 'Uitschrijven' : 'Hele opname uitschrijven'
+  const sayNow = !service
+    ? ''
+    : waitsForPart
+      ? 'De opname is binnen. Zoek hieronder waar de preek begint en waar hij eindigt, en klik dan op Preek uitschrijven.'
+      : service.status === 'uploaded' && !service.transcript
+        ? `De opname is binnen. Klik op ${writeOut} om de gesproken tekst om te zetten in tekst.`
+        : STATUS_TEXT[service.status]
+  // Asked before the recording comes in, and while it does: what follows depends on it.
+  const pointChoice = (
+    <Option
+      className="point-first"
+      checked={pointFirst}
+      onChange={choosePointFirst}
+      title="Zelf de preek aanwijzen"
+      says={pointFirst
+        ? 'Zodra de opname binnen is, wacht de app tot jij het begin en het einde van de preek aanklikt. Alleen dat deel wordt uitgeschreven.'
+        : 'Zodra de opname binnen is, wordt de hele dienst uitgeschreven.'}
+    >
+      Uitschrijven is het langste wachten, en buiten de preek zit zelden een clip. Bij een dienst
+      van anderhalf uur met een preek van een half uur is het uitschrijven in een derde van de
+      tijd klaar. Een opname korter dan drie kwartier is meestal alleen de preek: die wordt
+      meteen uitgeschreven.
+    </Option>
+  )
   // Why the switch below is on without anybody touching it.
   const partial = service ? (service.transcript ? service.heard : service.part) !== null : false
   // Once there are fragments the work is in the list, and the card shrinks to the line that
@@ -511,6 +541,9 @@ export default function ServiceView({ onOpenClip }: Props) {
           <button className={how === 'file' ? 'on' : ''} onClick={() => { picked.current = true; setHow('file') }}>Bestand van deze computer</button>
         </div>
       )}
+
+      {/* Above the list, so it is read before Ophalen is clicked rather than found afterwards. */}
+      {showSource && pointChoice}
 
       {showSource && how === 'link' && uploading === null && (
         <>
@@ -577,20 +610,6 @@ export default function ServiceView({ onOpenClip }: Props) {
       )}
 
       {showSource && uploading === null && (
-        <Option
-          className="point-first"
-          checked={pointFirst}
-          onChange={choosePointFirst}
-          title="Eerst aanwijzen waar de preek zit"
-          says="Alleen de preek wordt dan uitgeschreven."
-        >
-          De computer wacht met uitschrijven tot je het begin en het einde van de preek hebt
-          aangeklikt, en luistert alleen naar dat deel. Bij een dienst van anderhalf uur met een
-          preek van een half uur is het uitschrijven in een derde van de tijd klaar.
-        </Option>
-      )}
-
-      {showSource && uploading === null && (
         <Earlier services={earlier} disabled={busy} onOpen={openEarlier} />
       )}
 
@@ -637,12 +656,10 @@ export default function ServiceView({ onOpenClip }: Props) {
                 than the general "try the last step again" would. With fragments in the list
                 below, the list says what to do. */}
             {(hasVideo || service.status !== 'error') && !compact && (
-              <p className="say">
-                {waitsForPart
-                  ? 'De opname is binnen. Wijs hieronder aan waar de preek zit en klik dan op Uitschrijven.'
-                  : STATUS_TEXT[service.status]}
-              </p>
+              <p className="say">{sayNow}</p>
             )}
+            {/* A long download is time enough to change your mind about what follows it. */}
+            {service.status === 'fetching' && pointChoice}
             {service.status === 'error' && (
               <div className="error" style={{ marginTop: '0.8rem', marginBottom: 0 }}>
                 {service.error}
@@ -674,6 +691,16 @@ export default function ServiceView({ onOpenClip }: Props) {
             )}
             {settings && (
               <div className="service-settings">
+                {/* First, because while the app waits for it this is the thing to do. */}
+                <SermonPart
+                  key={service.id}
+                  service={service}
+                  startOpen={!service.transcript && (pointFirst || service.part !== null)}
+                  wait={pointFirst}
+                  onWait={choosePointFirst}
+                  onChange={setService}
+                  onError={fail}
+                />
                 {!service.transcript && (
                   <div className="fields about">
                     <label htmlFor="sermonTitle">Waar gaat het over?</label>
@@ -702,15 +729,6 @@ export default function ServiceView({ onOpenClip }: Props) {
                   Het grotere model luistert alleen naar de fragmenten die je kiest. Dat kost seconden,
                   en niet het uur dat het over de hele dienst zou kosten.
                 </Option>
-                <SermonPart
-                  key={service.id}
-                  service={service}
-                  startOpen={!service.transcript && (pointFirst || service.part !== null)}
-                  wait={pointFirst}
-                  onWait={choosePointFirst}
-                  onChange={setService}
-                  onError={fail}
-                />
                 {/* Somebody who cut the sermon out beforehand gives the app no welcome, singing or
                     notices to recognise. Looking for them anyway took the opening and the close
                     of the sermon for the welcome and the blessing, and left those out. */}
@@ -733,7 +751,7 @@ export default function ServiceView({ onOpenClip }: Props) {
                   einde van de preek voor het welkom en de zegen, en laat die weg.
                 </Option>
                 <div className="acts" style={{ marginTop: '1rem' }}>
-                  {!service.transcript && <button className="primary" onClick={() => run(serviceApi.transcribe)}>Uitschrijven</button>}
+                  {!service.transcript && <button className="primary" onClick={() => run(serviceApi.transcribe)}>{writeOut}</button>}
                   {service.transcript && service.candidates.length === 0 && (
                     <button className="primary" onClick={() => run(serviceApi.analyze)}>Beste momenten zoeken</button>
                   )}

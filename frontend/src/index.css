@@ -622,6 +622,7 @@ input[type='checkbox'] { accent-color: var(--purple); width: 1rem; height: 1rem;
 .sermon-part .row input { width: 6.2rem; font-family: var(--mono); }
 .sermon-part .body > .meta { margin-top: 0.7rem; }
 .point-first { max-width: 46rem; margin: 0 0 1.2rem; }
+.service-card .point-first { margin-top: 0.8rem; }
 .timeline .nothing {
   position: absolute; inset: 0; display: grid; place-items: center; padding: 0 1rem;
   color: var(--muted); font-size: var(--text-md); text-align: center;

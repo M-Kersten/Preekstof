@@ -426,7 +426,7 @@ class OutroConfig(BaseModel):
     background: OutroBackground = OutroBackground()
     logo: OutroLogo = OutroLogo()
     lines: list[OutroLine] = [
-        OutroLine(text="Welkom", y=760, size=34, weight="bold", color="#F0C862", spacing=8, uppercase=True),
+        OutroLine(text="WELKOM", y=760, size=34, weight="bold", color="#F0C862", spacing=8),
         OutroLine(text="{churchName}", y=860, size=92, weight="extrabold", delay=0.1),
         OutroLine(text="Elke zondag {serviceTimes}", y=1000, size=46, weight="medium", color="#E7DEF2", delay=0.25),
         OutroLine(text="{instagram}", y=1180, size=52, weight="bold", delay=0.4),

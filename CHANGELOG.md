@@ -33,11 +33,14 @@ erbij hoort. Bovenin staan gewone tabbladen, met korte namen. Wie het venster sl
 wijzigingen die nog niet zijn opgeslagen, krijgt eerst de vraag of dat de bedoeling is. De
 keuze tussen meerdere kerken staat er alleen nog als er meer dan één is.
 
-**Eindscherm.** Accolades typt niemand meer. Elke regel begint met een keuze: eigen tekst, de
-naam van de kerk, de diensttijden of Instagram. Kies je de diensttijden, dan staan de tijden
-zelf in een paars blokje, met een vakje ervoor voor woorden als "Elke zondag". Verander je ze
-later bij Gegevens, dan loopt het eindscherm mee. Een regel met een gegeven dat nog leeg is
-zegt dat, en een klik brengt je naar Gegevens.
+**Eindscherm.** Je bewerkt het eindscherm nu op het scherm zelf. Klik op een tekst en typ,
+precies waar je klikte. Slepen verplaatst hem, ook naar links of rechts. Een dubbelklik op een
+lege plek geeft nieuwe tekst. Naam, diensttijden en Instagram staan als labels naast het
+scherm, met wat er bij Gegevens is ingevuld; sleep er een naar een lege plek, of midden in een
+tekst, achter "Elke zondag" bijvoorbeeld. Accolades typt niemand meer. De regelkaarten zijn
+weg, en met hen het lettertype per regel, hoofdletters, letterafstand en de hoogte in cijfers.
+Wie een tekst kiest, krijgt een klein balkje voor grootte, kleur, vet en weghalen. Het logo
+sleep je ook op zijn plek.
 
 **Clips van een dienst.** De gemaakte clips zaten ingeklapt in de balk onderaan, achter één
 regel tekst. Ze hebben nu een eigen blok boven de dienst, met een kaart per fragment en een

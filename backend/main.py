@@ -210,6 +210,13 @@ def transcribe_project(project_id: str):
             start=start,
         )
         latest = get_project(project_id)
+        if transcript.segments:
+            # Read back in its sentence, the same as a clip cut from a service (write_out).
+            # A clip uploaded on its own has no service around it and is read on its own.
+            job.message = "De ondertitels worden nagelezen"
+            first = transcript
+            transcript, swapped = polish.polish(transcript, polish.context_for(latest))
+            polish.note(work_dir, first, swapped)
         job.message = "Er wordt een hook gezocht"
         offer_hook(latest, transcript)
         save_transcript(latest, transcript)

@@ -40,6 +40,7 @@ that line, and in the next one it will be "hem" again.
 """
 
 import json
+import math
 import re
 from collections import Counter
 from dataclasses import dataclass, field
@@ -56,7 +57,7 @@ EFFORT = settings.choice("POLISH_EFFORT", ("low", "medium", "high", "xhigh", "ma
 
 TALLY = OWN_TEMPLATES / "verbeteringen.json"
 LEARN_AFTER = 2  # seen this many times, it becomes a plain correction and costs nothing
-MOST_SWAPS = 12  # a clip of a minute with more than this is a model that has lost the plot
+MOST_SWAPS = 12  # per minute of clip: more than this is a model that has lost the plot
 MOST_WORDS = 4  # a swap longer than a few words is a rewrite
 
 # How alike two spellings have to be before this counts as a mishearing rather than a
@@ -87,10 +88,17 @@ SYSTEM = (
     "gezegd werd, de namen die in deze dienst vaker vallen, wat de kerk over de dienst "
     "schreef en een lijst met woorden die in deze kerk voorkomen.\n\n"
     "Zoek plekken waar het spraakmodel iets verkeerd verstaan heeft en waar uit de zin of "
-    "uit de dienst duidelijk is wat er gezegd werd. Denk aan namen en bijbelboeken die "
-    "verhaspeld zijn, aan een gewoon woord dat in de zin geen betekenis heeft terwijl een "
-    "woord dat er bijna hetzelfde klinkt dat wel heeft, en aan een vreemde naam die er "
-    "staat waar de spreker gewone woorden zei.\n\n"
+    "uit de dienst duidelijk is wat er gezegd werd. Denk aan:\n"
+    "- namen en bijbelboeken die verhaspeld zijn;\n"
+    "- een woord dat in het Nederlands niet bestaat, omdat er een klank verkeerd is "
+    "opgeschreven (\"verlossin\" voor \"verlossing\", \"barmhartigheit\" voor "
+    "\"barmhartigheid\");\n"
+    "- een Engels woord dat op z'n Nederlands is opgeschreven (\"sjeren\" voor \"sharen\");\n"
+    "- een gewoon woord dat in de zin geen betekenis heeft terwijl een woord dat er bijna "
+    "hetzelfde klinkt dat wel heeft (\"het verloren schaar\" voor \"het verloren schaap\");\n"
+    "- een vreemde naam die er staat waar de spreker gewone woorden zei.\n"
+    "Een woord dat niet bestaat is meestal snel duidelijk: kies dan het woord dat er klinkt "
+    "en in de zin past. Staat zo'n woord vaker in dezelfde regel, dan is één voorstel genoeg.\n\n"
     "Regels, en hier mag je niet van afwijken:\n"
     "- Wat je vervangt moet precies zo in die regel staan. Alleen de genummerde regels; "
     "de tekst ervoor en erna is om te lezen.\n"
@@ -304,9 +312,29 @@ def usable(swap: Swap, segments: list[Segment], allowed: set[str]) -> bool:
 
 
 def swap_into(line: str, wrong: str, right: str) -> str:
-    """Put `right` where `wrong` stands, and leave every other character alone."""
-    found = found_in(line, wrong)
-    return line if found is None else line[:found.start()] + right + line[found.end():]
+    """Put `right` everywhere `wrong` stands, and leave every other character alone.
+
+    Everywhere, because a misheard word is usually misheard each time it is said: "het
+    kenne van God en het kenne van jezelf" is one mistake, made twice. Where a sentence
+    starts with it, the sentence keeps its capital.
+    """
+    if not wrong.strip():
+        return line
+
+    def put(found: re.Match) -> str:
+        if found.group()[:1].isupper() and right[:1].islower() and starts_sentence(line, found.start()):
+            return right[:1].upper() + right[1:]
+        return right
+
+    return re.sub(rf"\b{re.escape(wrong.strip())}\b", put, line, flags=re.IGNORECASE)
+
+
+def most_swaps(segments: list[Segment]) -> int:
+    """How many swaps a clip of this length can take before it stops being a mishearing."""
+    if not segments:
+        return MOST_SWAPS
+    minutes = (max(s.end for s in segments) - min(s.start for s in segments)) / 60
+    return MOST_SWAPS * max(1, math.ceil(minutes))
 
 
 def apply(segments: list[Segment], swaps: list[Swap],
@@ -315,7 +343,7 @@ def apply(segments: list[Segment], swaps: list[Swap],
     allowed = names_allowed(known_words(), context)
     out = [s.model_copy(deep=True) for s in segments]
     pairs: dict[str, str] = {}
-    for swap in swaps[:MOST_SWAPS]:
+    for swap in swaps[:most_swaps(segments)]:
         if not usable(swap, out, allowed):
             continue
         line = out[swap.line]

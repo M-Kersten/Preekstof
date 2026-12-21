@@ -1,10 +1,17 @@
 import { useEffect, useRef, useState } from 'react'
 import { api, type Health, type UpdateState } from '../api'
+import { onHealthChange } from '../health'
 import Report from './Report'
 import UpdateRow from './UpdateRow'
 
+interface Props {
+  onProve: () => void
+  /** Set when the one thing missing is a key, which can be filled in from here. */
+  onKey?: () => void
+}
+
 /** Shows whether the app has everything it needs. A red dot when something is not. */
-export default function SystemCheck({ onProve }: { onProve: () => void }) {
+export default function SystemCheck({ onProve, onKey }: Props) {
   const [report, setReport] = useState<Health | null>(null)
   const [update, setUpdate] = useState<UpdateState | null>(null)
   const [open, setOpen] = useState(false)
@@ -33,9 +40,11 @@ export default function SystemCheck({ onProve }: { onProve: () => void }) {
     load()
     api.update().then((u) => alive && setUpdate(u)).catch(() => undefined)
     const handle = setInterval(load, 60000)
+    const stop = onHealthChange(load)
     return () => {
       alive = false
       clearInterval(handle)
+      stop()
     }
   }, [])
 
@@ -57,6 +66,10 @@ export default function SystemCheck({ onProve }: { onProve: () => void }) {
               <span className="dot" />
               <strong>{c.name}</strong>
               <span>{c.detail}</span>
+              {/* Saying where the key goes is half the help; the other half is the door. */}
+              {!c.ok && c.name === 'Momenten zoeken' && onKey && (
+                <button className="small" onClick={() => { setOpen(false); onKey() }}>Sleutel invullen</button>
+              )}
             </li>
           ))}
           {/* The first question on every support call, in the panel somebody already opens

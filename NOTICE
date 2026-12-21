@@ -15,8 +15,8 @@ SHIPPED IN THIS REPOSITORY
 vision/face.onnx — YuNet face detection
     MIT. From huggingface.co/opencv/face_detection_yunet. Full text in vision/face.LICENSE.
 
-templates/fonts/*.ttf — Anton, Barlow Condensed, Bebas Neue, Inter, Lora, Montserrat,
-Nunito, Open Sans, Oswald, Poppins, Roboto
+templates/fonts/*.ttf — Anton, Bebas Neue, Bitter, Caveat, Courier Prime, Inter, Lora,
+Montserrat, Nunito, Oswald, Playfair Display, Poppins
     SIL Open Font License 1.1. Each family's licence text sits next to the files as
     templates/fonts/OFL-<family>.txt.
 

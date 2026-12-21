@@ -428,8 +428,8 @@ def why_not(exc: Exception) -> str:
 
     if isinstance(exc, discovery.NoMoney):
         return "Het Claude-account heeft geen tegoed meer, dus dit is de eenvoudige versie."
-    if "API-sleutel" in str(exc):
-        return "Er is geen Claude-sleutel ingesteld, dus dit is de eenvoudige versie."
+    if str(exc) == discovery.NO_KEY_MESSAGE:
+        return "Er is nog geen sleutel van Claude, dus dit is de eenvoudige versie. Die vul je in onder Instellingen."
     return "Claude kon de tekst nu niet schrijven, dus dit is de eenvoudige versie."
 
 

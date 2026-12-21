@@ -320,12 +320,12 @@ const VideoPreview = forwardRef<PreviewHandle, Props>(function VideoPreview(prop
           </div>
         )}
         <div className={`flash ${flash ? 'on' : ''}`} aria-hidden="true" />
-        <span className="badge">{phase === 'main' ? `9:16 · ${following ? 'volgt de spreker' : portrait ? 'staand' : 'liggend'} · zoom ${crop.zoom.toFixed(2)}` : `Afsluiter · ${church?.churchName ?? ''}`}</span>
+        <span className="badge">{phase === 'main' ? `9:16 · ${following ? 'volgt de spreker' : portrait ? 'staand' : 'liggend'} · zoom ${crop.zoom.toFixed(2)}` : `Eindscherm · ${church?.churchName ?? ''}`}</span>
       </div>
       </div>
       <div className="transport">
         <button className="small" onClick={togglePlay}>{playing ? 'Pauze' : 'Afspelen'}</button>
-        <span className="tc">{phase === 'main' ? formatTime(time) : 'afsluiter'}</span>
+        <span className="tc">{phase === 'main' ? formatTime(time) : 'eindscherm'}</span>
         <input
           type="range"
           min={0}

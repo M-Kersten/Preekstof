@@ -26,7 +26,7 @@ export default defineConfig({
     // Everything the API answers on. A route missing here fails in dev only, as index.html
     // coming back where JSON was expected, so the list is kept complete on purpose.
     proxy: Object.fromEntries(
-      ['/brands', '/church', '/diagnose', '/fonts', '/health', '/kerkdienstgemist', '/logos', '/music',
+      ['/brands', '/church', '/diagnose', '/fonts', '/health', '/house', '/kerkdienstgemist', '/logos', '/music',
        '/outro', '/privacy', '/projects', '/selftest', '/services', '/setup', '/share', '/storage',
        '/templates', '/update', '/words'].map((path) => [path, backend]),
     ),

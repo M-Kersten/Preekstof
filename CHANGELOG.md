@@ -3,6 +3,85 @@
 Per versie, in gewone taal. Welke versie jij draait staat onderin het paneel dat opengaat
 als je in de balk op **Alles gereed** klikt.
 
+## Nog niet uitgebracht
+
+**Dienst en Clip.** De twee plekken in de balk heten nu **Dienst** en **Clip**, met een pijltje
+ertussen, in de volgorde waarin het werk gaat. Uit een dienst komen momenten, en een moment wordt
+een clip. Onder de oude namen Hele dienst en Losse clip leek het alsof je moest kiezen tussen
+twee manieren van werken. Een clip die je uit een dienst knipte stond bovendien onder *losse*.
+Heb je al een kort stuk video zonder dienst eromheen, sleep het dan bij **Clip** neer; de
+startpagina van **Dienst** wijst daar ook naartoe.
+
+**Een andere dienst kiezen.** Boven een geopende dienst staat **← Alle diensten**. Daar kom je op
+de startpagina, met bovenaan de diensten waar je al aan werkte en daaronder de diensten van je
+kerk op Kerkdienstgemist. Een dienst die je al binnenhaalde staat in die lijst als **Al binnen**,
+met **Openen** in plaats van **Ophalen**. Boven een clip uit een dienst staat **← Terug naar de
+dienst**. De knop met de opties van een dienst heet nu **Opties voor deze dienst**, zodat hij
+niet meer hetzelfde heet als het menu Instellingen in de balk.
+
+**Lettertypen.** Roboto, Open Sans en Barlow Condensed leken te veel op de lettertypen ernaast.
+Ervoor in de plaats kwamen Bitter, een stevige letter met schreef die goed leest over een druk
+beeld, en het handgeschreven Caveat. Voor een citaat is er Courier Prime, een typemachine. Ondertitels en
+eindschermen die een van de oude gebruikten, krijgen vanzelf Inter of Oswald. In de keuzelijst
+staat elk lettertype in zijn eigen letter, onder een kopje dat zegt wat voor letter het is.
+
+**Kerk en huisstijl.** Het venster dat Merk instellen heette, heet nu **Kerk en huisstijl**. Een
+kerk denkt niet in merken. Diensttijden en namen typ je nu één voor één, met Enter erachter. In de
+oude velden verdwenen een komma en een spatie zodra je ze typte, dus "Dirk de Bree" werd
+"DirkdeBree" en een tweede diensttijd ging alleen met plakken. Voor Kerkdienstgemist plak je het
+adres van de pagina van je kerk; de app haalt het nummer eruit en laat meteen zien welke kerk
+erbij hoort. Bovenin staan gewone tabbladen, met korte namen. Wie het venster sluit met
+wijzigingen die nog niet zijn opgeslagen, krijgt eerst de vraag of dat de bedoeling is. De
+keuze tussen meerdere kerken staat er alleen nog als er meer dan één is. Heeft een tabblad
+wijzigingen die nog niet zijn opgeslagen, dan staat er een stip achter, en naast **Opslaan** lees
+je welke tabbladen het zijn.
+
+**Ondertitels.** Kerk en huisstijl heeft een tabblad **Ondertitels**. Wie wil weten hoe de
+ondertitels eruitzien, zoekt eerst onder Instellingen, en daar stonden ze niet. Je vond ze pas in
+een clip, onder Stijl. Wat je in het tabblad kiest, krijgt elke nieuwe clip, en clips zonder video
+gaan mee. Moet één clip er anders uitzien, dan regel je dat nog altijd in die clip.
+
+**Woorden en Delen.** De voorbeelden in de lege velden bij Woorden lazen als namen die er al
+stonden. Er staat nu Bijvoorbeeld voor, en onder de naam van elke lijst een regeltje over wat erin
+hoort. Voorgangers die al bij je diensten staan, voeg je met één klik toe. Vaste hashtags typ je
+bij Delen los, zoals de diensttijden. Het hekje zet de app er zelf voor.
+
+**Sleutel van Claude.** Onder Instellingen staat **Sleutel van Claude**. Koos je bij het welkom
+voor Doe ik later, dan plak je de sleutel die je per mail kreeg voortaan daar. Hij wordt eerst
+uitgeprobeerd. Zolang er geen sleutel is, staat er een rode stip bij Instellingen en geeft het
+gereedheidspaneel een knop **Sleutel invullen**. De meldingen stuurden je hiervoor naar config.env,
+in Kladblok.
+
+**Ruimte vrijmaken.** Het venster heet nu net als het menu-item. Een clip zegt uit welke dienst hij
+komt; drie versies van één fragment leken anders precies hetzelfde. De knop voor alles ouder dan
+vier weken staat er alleen als hij ook iets vrijmaakt. Escape sluit het venster, net als een klik
+ernaast.
+
+**Eerste stappen opnieuw.** Instellen opnieuw liep vast op een lege pagina. Het heet nu **Eerste
+stappen opnieuw** en opent het welkom weer, met wat je eerder invulde er al in.
+
+**Eindscherm.** Je bewerkt het eindscherm nu op het scherm zelf. Klik op een tekst en typ,
+precies waar je klikte. Slepen verplaatst hem, ook naar links of rechts. Een dubbelklik op een
+lege plek geeft nieuwe tekst. Naam, diensttijden en Instagram staan als labels naast het
+scherm, met wat er bij Gegevens is ingevuld; sleep er een naar een lege plek, of midden in een
+tekst, achter "Elke zondag" bijvoorbeeld. Accolades typt niemand meer. De regelkaarten zijn
+weg, en met hen het lettertype per regel, hoofdletters, letterafstand en de hoogte in cijfers.
+Wie een tekst kiest, krijgt een klein balkje voor grootte, kleur, vet en weghalen. Het logo
+sleep je ook op zijn plek.
+
+**Clips van een dienst.** De gemaakte clips zaten ingeklapt in de balk onderaan, achter één
+regel tekst. Ze hebben nu een eigen blok boven de dienst, met een kaart per fragment en een
+knop **Bewerken**. Na het maken schuift de pagina erheen. De nieuwe hebben een groene rand.
+Onderaan staat alleen nog wat er te doen is: hoeveel fragmenten je koos, en **Maak 3 clips**
+waar eerst **Gekozen fragmenten verwerken** stond. Heb je niets gekozen en zijn er al clips,
+dan verdwijnt die balk.
+
+**Voorganger.** Op de kaart van een dienst staat **+ Voorganger**. Wie je daar invult, staat
+daarna bij **Verder met een dienst** en in de lijst van Kerkdienstgemist. Veel kerken laten
+dat veld op Kerkdienstgemist leeg, en dan heet elke week Kerkdienst ochtend. Het veld stelt
+de namen voor die bij Woorden staan of die je eerder gebruikte. Het zoeken naar momenten
+krijgt de naam ook mee.
+
 ## 0.19.0 — pilot
 
 **De preek aanwijzen staat standaard aan.** Een kerk haalde een dienst op bij Kerkdienstgemist

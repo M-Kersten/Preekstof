@@ -276,6 +276,19 @@ def update_style(project_id: str, style: Style):
     return detail(project)
 
 
+@app.put("/house/style", response_model=Style)
+def update_house_style(style: Style):
+    """The subtitles of the house, set from the settings window: see house.py.
+
+    Clips that still wore the old house style and are not made yet go along, as they do
+    when the change comes from a clip.
+    """
+    if style.font not in fonts.names():
+        raise HTTPException(400, f"onbekend lettertype: {style.font}")
+    house.set_house("style", style, busy=lambda other: other in rendering_now)
+    return brands.active().subtitleStyle
+
+
 @app.put("/projects/{project_id}/own", response_model=ProjectDetail)
 def keep_own(project_id: str, part: Literal["style", "watermark"] = Body(..., embed=True),
              own: bool = Body(..., embed=True)):
@@ -712,10 +725,19 @@ def read_church():
 # out. The key is written, never read back.
 
 
+def setup_answer() -> dict:
+    """The state of the welcome with what it still has to ask.
+
+    Every setup call answers with both. Reopening the welcome used to answer without the
+    list, and the welcome, which starts by reading it, fell over into an empty page.
+    """
+    return {**setup.state().model_dump(), "missing": setup.what_is_missing()}
+
+
 @app.get("/setup")
 def read_setup():
     """What the welcome still has to ask, and what it can already fill in."""
-    return {**setup.state().model_dump(), "missing": setup.what_is_missing()}
+    return setup_answer()
 
 
 @app.put("/setup/key")
@@ -736,13 +758,13 @@ def save_key(key: str = Body(embed=True)):
             os.environ["ANTHROPIC_API_KEY"] = was
         raise HTTPException(400, str(exc)) from exc
     setup.remember_key(key)
-    return {"ok": True, "model": model, **setup.state().model_dump()}
+    return {"ok": True, "model": model, **setup_answer()}
 
 
 @app.delete("/setup/key")
 def drop_key():
     setup.forget_key()
-    return setup.state()
+    return setup_answer()
 
 
 @app.put("/setup/church")
@@ -751,20 +773,20 @@ def save_church(churchName: str = Body(default=None, embed=True),
                 serviceTimes: list[str] = Body(default=None, embed=True),
                 instagram: str = Body(default=None, embed=True)):
     setup.remember_church(churchName, station, serviceTimes, instagram)
-    return setup.state()
+    return setup_answer()
 
 
 @app.post("/setup/done")
 def finish_setup(skippedStation: bool = Body(default=False, embed=True)):
     setup.finish(skippedStation)
-    return setup.state()
+    return setup_answer()
 
 
 @app.post("/setup/reopen")
 def reopen_setup():
     """Walk through the welcome again, without losing what is already filled in."""
     setup.reopen()
-    return setup.state()
+    return setup_answer()
 
 
 @app.get("/words")
@@ -796,8 +818,9 @@ def update_brand(brand_id: str, brand: brands.Brand):
     stored = brands.load(brand_id)
     if stored is None:
         raise HTTPException(404, "Merk niet gevonden")
-    # The house style is set from the clips (house.py). The brand window does not edit it, and
-    # the copy it loaded before the last change in a clip would put the old one back.
+    # The house style has its own door (/house/style, and the clips through house.py), which
+    # also carries a change to the clips that wore it. The copy the brand window loaded before
+    # the last change in a clip would otherwise put the old one back.
     brand.subtitleStyle, brand.watermark, brand.enhance = stored.subtitleStyle, stored.watermark, stored.enhance
     if brand.subtitleStyle.font not in fonts.names() or brand.outro.font not in fonts.names():
         raise HTTPException(400, "Onbekend lettertype")
@@ -1341,6 +1364,8 @@ def list_services(limit: int = 12):
             "moments": len(service.candidates),
             "preacher": service.preacher,
             "poster": poster_link(service),
+            # So the list of the church's services can say which one is already in.
+            "link": service.link,
         })
     found.sort(key=lambda s: s["createdAt"], reverse=True)
     return found[:max(1, min(limit, 50))]
@@ -1569,11 +1594,22 @@ def transcribe_service(service_id: str):
 
 
 @app.put("/services/{service_id}/about", response_model=ServiceDetail)
-def update_about(service_id: str, sermonTitle: str = Body(default="", embed=True),
-                 series: str = Body(default="", embed=True)):
-    """What the preaching is about, when the church knows beforehand. Helps both passes."""
+def update_about(service_id: str, sermonTitle: str | None = Body(default=None, embed=True),
+                 series: str | None = Body(default=None, embed=True),
+                 preacher: str | None = Body(default=None, embed=True)):
+    """What the preaching is about and who preached, when the church knows. Helps both passes.
+
+    Only what is sent changes. The preacher is here because plenty of churches leave that
+    field empty on Kerkdienstgemist, and a list of services that all read "Kerkdienst
+    ochtend" tells one Sunday from the next by date alone.
+    """
     service = get_service(service_id)
-    service.sermonTitle, service.series = sermonTitle.strip(), series.strip()
+    if sermonTitle is not None:
+        service.sermonTitle = sermonTitle.strip()
+    if series is not None:
+        service.series = series.strip()
+    if preacher is not None:
+        service.preacher = preacher.strip()
     save_service(service)
     return service_detail(service)
 

@@ -1,0 +1,146 @@
+import { useEffect, useState } from 'react'
+import type { Style, SubtitleAnimation } from '../api'
+import { WEIGHT_LABELS, asLibass, resolveWeight, useFonts, weightsOf } from '../fonts'
+import { cssWeight } from '../subtitleLayout'
+import FontPicker from './FontPicker'
+
+interface Props {
+  style: Style
+  onChange: (style: Style) => void
+}
+
+const SPECIMEN = ['God', 'is', 'op', 'zoek', 'naar', 'jou']
+
+/**
+ * How the subtitles look: a specimen that plays, and the settings under it. Used in a clip,
+ * under Stijl, and in the settings window, where the house style can be set without one.
+ */
+export default function StyleFields({ style, onChange }: Props) {
+  const families = useFonts()
+  const set = <K extends keyof Style>(key: K, value: Style[K]) => onChange({ ...style, [key]: value })
+  // Some fonts have one weight only; keep the choice within what the family has.
+  const pickFont = (font: string) => onChange({ ...style, font, fontWeight: resolveWeight(families, font, style.fontWeight) })
+  const weights = weightsOf(families, style.font)
+  const outline = style.outline * 0.45
+  // Replay the specimen animation now and then; the key also replays it on every change.
+  const [beat, setBeat] = useState(0)
+  useEffect(() => {
+    const timer = window.setInterval(() => setBeat((b) => b + 1), 2600)
+    return () => window.clearInterval(timer)
+  }, [])
+  // The specimen walks the highlight along itself, so ticking the box shows what it does
+  // rather than leaving you to go and play the preview to find out.
+  const [lit, setLit] = useState(0)
+  useEffect(() => {
+    if (!style.highlight) return
+    const timer = window.setInterval(() => setLit((w) => (w + 1) % SPECIMEN.length), 420)
+    return () => window.clearInterval(timer)
+  }, [style.highlight])
+  return (
+    <>
+      <div className="specimen">
+        <span
+          key={`${style.animation}-${style.animationSpeed}-${beat}`}
+          className={`sub-anim sub-anim-${style.animation}`}
+          style={{
+            animationDuration: `${style.animationSpeed}ms`,
+            fontFamily: `'${style.font}', sans-serif`,
+            fontWeight: cssWeight(style.fontWeight),
+            fontSize: `${asLibass(families, style.font, style.fontSize * 0.4).fontSize}px`,
+            color: style.color,
+            WebkitTextStroke: outline > 0 ? `${outline * 2}px ${style.outlineColor}` : undefined,
+            paintOrder: 'stroke fill',
+            background: style.background ? 'rgba(0,0,0,0.5)' : undefined,
+            padding: style.background ? `0 ${outline}px` : undefined,
+          }}
+        >
+          {style.highlight
+            ? SPECIMEN.map((word, i) => (
+                <span key={i} style={i === lit ? { color: style.highlightColor } : undefined}>
+                  {i > 0 ? ' ' : ''}{word}
+                </span>
+              ))
+            : SPECIMEN.join(' ')}
+        </span>
+      </div>
+      <div className="fields">
+        <label htmlFor="font">Lettertype</label>
+        <FontPicker id="font" families={families} value={style.font} onChange={pickFont} />
+
+        <label htmlFor="weight">Dikte</label>
+        <select id="weight" value={style.fontWeight} disabled={weights.length < 2} onChange={(e) => set('fontWeight', e.target.value as Style['fontWeight'])}>
+          {weights.map((w) => (
+            <option key={w} value={w}>{WEIGHT_LABELS[w]}</option>
+          ))}
+        </select>
+
+        <label htmlFor="size">Grootte</label>
+        <div className="inline">
+          <input id="size" type="range" min={24} max={200} step={2} value={style.fontSize} onChange={(e) => set('fontSize', Number(e.target.value))} />
+          <output>{style.fontSize}</output>
+        </div>
+        <p className="hint span">Boven de 110 vullen lange zinnen bijna het hele beeld. Kijk het na in het voorbeeld.</p>
+
+        <label htmlFor="animation">Beweging</label>
+        <select id="animation" value={style.animation} onChange={(e) => set('animation', e.target.value as SubtitleAnimation)}>
+          <option value="none">Geen, tekst staat er meteen</option>
+          <option value="fade">Zacht opkomen</option>
+          <option value="pop">Opveren, valt op</option>
+          <option value="slide">Van onder omhoog</option>
+        </select>
+
+        {style.animation !== 'none' && (
+          <>
+            <label htmlFor="animspeed">Snelheid</label>
+            <div className="inline">
+              <input
+                id="animspeed"
+                type="range"
+                min={60}
+                max={600}
+                step={20}
+                value={style.animationSpeed}
+                onChange={(e) => set('animationSpeed', Number(e.target.value))}
+              />
+              <output>{(style.animationSpeed / 1000).toFixed(2)}s</output>
+            </div>
+          </>
+        )}
+
+        <label htmlFor="color">Kleur</label>
+        <div className="inline">
+          <input id="color" type="color" value={style.color} onChange={(e) => set('color', e.target.value.toUpperCase())} />
+          <span className="meta">tekst</span>
+          <input type="color" aria-label="Kleur van de rand" value={style.outlineColor} onChange={(e) => set('outlineColor', e.target.value.toUpperCase())} />
+          <span className="meta">rand</span>
+        </div>
+
+        <label htmlFor="outline">Rand</label>
+        <div className="inline">
+          <input id="outline" type="range" min={0} max={12} step={1} value={style.outline} onChange={(e) => set('outline', Number(e.target.value))} />
+          <output>{style.outline}</output>
+        </div>
+
+        <label htmlFor="background">Vlak</label>
+        <div className="inline">
+          <input id="background" type="checkbox" checked={style.background} onChange={(e) => set('background', e.target.checked)} />
+          <label htmlFor="background">Donker vlak achter de tekst, bij druk beeld</label>
+        </div>
+
+        <label htmlFor="highlight">Meelezen</label>
+        <div className="inline">
+          <input id="highlight" type="checkbox" checked={style.highlight} onChange={(e) => set('highlight', e.target.checked)} />
+          <label htmlFor="highlight">Licht elk woord op terwijl het gezegd wordt</label>
+          {style.highlight && (
+            <input
+              type="color"
+              aria-label="Kleur van het woord dat gezegd wordt"
+              value={style.highlightColor}
+              onChange={(e) => set('highlightColor', e.target.value.toUpperCase())}
+            />
+          )}
+        </div>
+      </div>
+    </>
+  )
+}

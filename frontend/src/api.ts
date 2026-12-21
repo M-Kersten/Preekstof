@@ -274,6 +274,8 @@ export interface StorageItem {
   keeps: string
   /** Empty when it can go; otherwise why it cannot yet. */
   blocked: string
+  /** For a clip: the title of the service it was cut from. */
+  source?: string
 }
 
 export interface StorageReport {
@@ -482,6 +484,8 @@ export interface ServiceSummary {
   preacher: string
   /** Where to get the still that came with the recording, or null when there is none. */
   poster: string | null
+  /** The page it was fetched from; empty for a file that was dragged in. */
+  link?: string
 }
 
 /** One service standing on a church's page there. */
@@ -618,6 +622,8 @@ export const api = {
   brands: () => request<BrandSummary[]>('/brands'),
   brand: (id: string) => request<Brand>(`/brands/${id}`),
   saveBrand: (brand: Brand) => request<Brand>(`/brands/${brand.id}`, json('PUT', brand)),
+  /** The subtitles of the house, and of every clip not made yet that still wore the old ones. */
+  saveHouseStyle: (style: Style) => request<Style>('/house/style', json('PUT', style)),
   createBrand: (name: string, copyFrom?: string) => request<Brand>('/brands', json('POST', { name, copyFrom })),
   activateBrand: (id: string) => request<Brand>(`/brands/${id}/activate`, { method: 'POST' }),
   deleteBrand: (id: string) => request<BrandSummary[]>(`/brands/${id}`, { method: 'DELETE' }),
@@ -787,6 +793,9 @@ export const serviceApi = {
     request<Service>(`/services/${id}/accuracy`, json('PUT', { accurate })),
   setAbout: (id: string, sermonTitle: string, series: string) =>
     request<Service>(`/services/${id}/about`, json('PUT', { sermonTitle, series })),
+  /** Who preached, for a church that does not fill it in on its own page. */
+  setPreacher: (id: string, preacher: string) =>
+    request<Service>(`/services/${id}/about`, json('PUT', { preacher })),
   /** Only the sermon, or a whole service with singing and notices around it. */
   setSermonOnly: (id: string, sermonOnly: boolean) =>
     request<Service>(`/services/${id}/sermon-only`, json('PUT', { sermonOnly })),

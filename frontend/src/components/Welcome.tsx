@@ -1,7 +1,8 @@
 import { useState } from 'react'
 import { ApiError, serviceApi, setupApi, type SetupState, type StationService } from '../api'
 import { said } from '../serviceTimes'
-import { announceBrandChange } from '../church'
+import { announceBrandChange, stationNumber } from '../church'
+import { CONTACT, keyRequest } from '../keyRequest'
 
 interface Props {
   state: SetupState
@@ -137,32 +138,10 @@ const Services = ({ found }: { found: { name: string; services: StationService[]
  * and the number they look up brings back their own services.
  *
  * Nothing is a dead end. The church can be typed by hand, kerkdienstgemist can be skipped,
- * and every answer stays editable later under Merk instellen.
+ * and every answer stays editable later under Instellingen.
  */
-const CONTACT = 'info@merijnkersten.nl'
-
-/** A mail asking for a key, with what is needed to make one already in it. */
-function keyRequest(version: string): string {
-  const subject = 'Sleutel voor Preekstof aanvragen'
-  const body = [
-    'Hallo Merijn,',
-    '',
-    'Wij willen Preekstof gebruiken en vragen een sleutel voor Claude aan.',
-    '',
-    'Naam van de kerk:',
-    'Plaats:',
-    'Mijn naam:',
-    'Hoeveel diensten per maand, ongeveer:',
-    '',
-    'Groet,',
-    '',
-    `Verstuurd vanuit Preekstof ${version}`,
-  ].join('\n')
-  return `mailto:${CONTACT}?subject=${encodeURIComponent(subject)}&body=${encodeURIComponent(body)}`
-}
-
 export default function Welcome({ state, onDone }: Props) {
-  const [step, setStep] = useState<Step>(state.missing.includes('key') ? 'why' : 'church')
+  const [step, setStep] = useState<Step>(state.missing?.includes('key') ? 'why' : 'church')
   const [now, setNow] = useState(state)
   const [busy, setBusy] = useState(false)
   const [error, setError] = useState<string | null>(null)
@@ -342,21 +321,20 @@ export default function Welcome({ state, onDone }: Props) {
               <h1>Staan jullie diensten op Kerkdienstgemist?</h1>
               <p className="lead">
                 Dan hoef je nooit iets te uploaden, want de app haalt de dienst zelf op. Ga naar
-                jullie eigen pagina daar en kijk in de adresbalk. Achter <code>/stations/</code>
-                {' '}staat een nummer.
+                jullie eigen pagina daar en kopieer het adres uit de adresbalk. Het nummer achter
+                {' '}<code>/stations/</code> is wat de app nodig heeft.
               </p>
               <p className="address">
                 kerkdienstgemist.nl/stations/<mark>1341</mark>/events
               </p>
-              <label htmlFor="station">Dat nummer</label>
+              <label htmlFor="station">Plak het adres, of alleen het nummer</label>
               <div className="beside">
                 <input
                   id="station"
                   value={station}
-                  inputMode="numeric"
-                  placeholder="1341"
+                  placeholder="kerkdienstgemist.nl/stations/1341 of 1341"
                   onChange={(e) => {
-                    setStation(e.target.value)
+                    setStation(stationNumber(e.target.value))
                     setFound(null)
                   }}
                   onKeyDown={(e) => e.key === 'Enter' && lookUp()}
@@ -384,8 +362,8 @@ export default function Welcome({ state, onDone }: Props) {
                 doorlezen en zelf een stuk uitknippen.
               </p>
               <p className="aside">
-                Uitschrijven duurt even. Laat het zwarte venster gewoon openstaan. Het eindscherm
-                en de ondertitels regel je later onder Instellingen, bij Merk instellen.
+                Uitschrijven duurt even. Laat het zwarte venster gewoon openstaan. Hoe de ondertitels
+                en het eindscherm eruitzien regel je later onder Instellingen, bij Kerk en huisstijl.
               </p>
               <div className="acts">
                 <button className="primary" disabled={busy}

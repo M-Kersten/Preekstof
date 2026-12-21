@@ -127,6 +127,10 @@ input[type='checkbox'] { accent-color: var(--purple); width: 1rem; height: 1rem;
 .settings-menu button svg { flex: none; margin-top: 0.15rem; color: var(--purple); }
 .settings-menu button > span { display: flex; flex-direction: column; gap: 0.05rem; }
 .settings-menu strong { font-weight: 600; color: var(--purple); }
+.settings-menu .meta.wrong { color: var(--danger); }
+/* A small red dot where something still has to be filled in, on the button and on the item. */
+.settings .wants { display: inline-block; width: 7px; height: 7px; border-radius: 50%; background: #E2637F; margin-left: 0.4rem; vertical-align: 0.15em; }
+.settings-open .wants { margin-left: 0; }
 @media (max-width: 720px) { .appbar .pages button { padding: 0.4rem 0.7rem; } }
 
 .page { max-width: 1240px; margin: 0 auto; padding: 2rem 1.5rem 4rem; }
@@ -372,6 +376,10 @@ input[type='checkbox'] { accent-color: var(--purple); width: 1rem; height: 1rem;
 .fields .span { grid-column: 1 / -1; margin: -0.2rem 0 0.2rem; }
 .fields { display: grid; grid-template-columns: 6.5rem 1fr; gap: 0.6rem 0.8rem; align-items: center; font-size: var(--text-md); }
 .fields.wide-labels { grid-template-columns: 9rem minmax(0, 34rem); }
+/* A word list's name with what belongs in it underneath, small. */
+.word-label { display: flex; flex-direction: column; gap: 0.05rem; line-height: 1.25; }
+.word-label .meta { font-size: var(--text-xs); }
+.word-hints { display: flex; flex-wrap: wrap; align-items: center; gap: 0.35rem; margin-top: -0.25rem; }
 @media (max-width: 620px) { .fields.wide-labels { grid-template-columns: 1fr; } }
 .fields .inline { display: flex; align-items: center; gap: 0.55rem; flex-wrap: wrap; }
 .fields output { min-width: 2.6rem; color: var(--muted); font-family: var(--mono); font-size: var(--text-sm); }
@@ -460,25 +468,29 @@ input[type='checkbox'] { accent-color: var(--purple); width: 1rem; height: 1rem;
 .sheet-title { display: flex; align-items: flex-start; gap: 1rem; }
 .sheet-title > div { flex: 1; }
 
-/* Three unrelated things under one roof. Each tab says what it holds, so nobody has to open
-   all three to find the one they came for. */
-.brand-tabs { display: grid; grid-template-columns: repeat(4, 1fr); gap: 0.4rem; margin-top: 1rem; }
+/* Four unrelated things under one roof, as a plain tab bar. What a tab holds is in its
+   tooltip and in the first line of its page. */
+.sheet-box.wide > header.with-tabs { padding-bottom: 0; }
+.brand-tabs { display: flex; gap: 0.25rem; margin: 1rem 0 -1px; overflow-x: auto; scrollbar-width: none; }
 .brand-tabs button {
-  display: flex; flex-direction: column; gap: 0.1rem; text-align: left; padding: 0.55rem 0.75rem;
-  border: 1px solid var(--line); border-radius: var(--r-md); background: var(--white); color: var(--muted);
+  flex: none; padding: 0.55rem 0.9rem 0.6rem; border: none; border-bottom: 3px solid transparent;
+  border-radius: var(--r-sm) var(--r-sm) 0 0; background: none; color: var(--muted);
+  font-size: var(--text-lg); font-weight: 600; white-space: nowrap;
 }
-.brand-tabs button strong { color: var(--ink); font-size: var(--text-lg); font-weight: 700; }
-.brand-tabs button span { font-size: var(--text-xs); font-weight: 400; line-height: 1.3; }
-.brand-tabs button:hover:not(.on) { border-color: var(--purple-soft); }
-.brand-tabs button.on { background: var(--lavender); border-color: var(--purple); }
-.brand-tabs button.on strong { color: var(--purple); }
-@media (max-width: 720px) {
-  .brand-tabs { grid-template-columns: 1fr; }
-  .brand-tabs button span { display: none; }
-}
+.brand-tabs button:hover:not(.on) { color: var(--ink); background: var(--lavender); border-color: transparent; border-bottom-color: var(--line); }
+.brand-tabs button.on { color: var(--purple); border-bottom-color: var(--purple); }
+.brand-tabs button:focus-visible { outline: 2px solid var(--purple); outline-offset: -2px; }
+/* A tab with changes that are not saved yet. */
+.brand-tabs .unsaved { display: inline-block; width: 7px; height: 7px; margin-left: 0.4rem; border-radius: 50%; background: var(--gold, #E0A82E); vertical-align: 0.2em; }
 
 .sheet-body { flex: 1 1 auto; overflow-y: auto; padding: 1.3rem 1.6rem 1.5rem; }
 .tab-intro { color: var(--muted); font-size: var(--text-md); max-width: 62ch; margin-bottom: 1.2rem; }
+
+/* The house subtitles: the specimen beside the settings, so a change is seen without scrolling. */
+.subtitle-house { display: grid; grid-template-columns: minmax(14rem, 22rem) 1fr; gap: 1.6rem; align-items: start; }
+.subtitle-house .specimen { position: sticky; top: 0; margin: 0; padding: 3.5rem 1rem; min-height: 14rem; display: flex; align-items: center; justify-content: center; }
+.subtitle-house .specimen > span { display: block; }
+@media (max-width: 760px) { .subtitle-house { grid-template-columns: 1fr; } }
 
 /* One heading, one hairline, one block of settings. Scoped to the panel: "group" is too
    ordinary a word to own outright, and a rule that reaches further than its markup is how
@@ -494,6 +506,21 @@ input[type='checkbox'] { accent-color: var(--purple); width: 1rem; height: 1rem;
 }
 .sheet-foot .wrong { color: var(--danger); font-size: var(--text-md); }
 .sheet-box > header { display: flex; align-items: flex-start; gap: 1rem; margin-bottom: 1.1rem; }
+/* The words take the width, so the cross stands in the corner and not after the last word. */
+.sheet-box > header > div { flex: 1; min-width: 0; }
+
+/* The key window: where it stands, the box for a new one, and where to get one. */
+.key-now { display: flex; align-items: baseline; gap: 0.6rem; padding: 0.8rem 1rem; border-radius: var(--r-md); background: var(--lavender); font-size: var(--text-md); }
+.key-now .dot { flex: none; width: 8px; height: 8px; border-radius: 50%; background: var(--green); transform: translateY(-1px); }
+.key-now.bad .dot { background: var(--danger); }
+.key-form { margin-top: 1.2rem; }
+.key-form label { display: block; font-weight: 600; margin-bottom: 0.35rem; }
+.key-form .beside { display: flex; gap: 0.6rem; }
+.key-form .beside input { flex: 1; min-width: 0; }
+.key-form .wrong { color: var(--danger); margin: 0.5rem 0 0; font-size: var(--text-md); }
+.key-form .good { color: var(--green); font-weight: 600; margin: 0.5rem 0 0; font-size: var(--text-md); }
+.key-more { margin-top: 1.2rem; padding-top: 1rem; border-top: 1px solid var(--line); }
+.key-more .hint { margin: 0 0 0.5rem; }
 .sheet-box h2 { margin: 0 0 0.35rem; }
 .sheet-box .intro { margin: 0; max-width: 62ch; }
 .tally { display: flex; flex-wrap: wrap; gap: 0.4rem 1.4rem; padding: 0.8rem 1rem; background: var(--lavender); border-radius: var(--r-md); font-size: var(--text-md); }
@@ -505,6 +532,7 @@ input[type='checkbox'] { accent-color: var(--purple); width: 1rem; height: 1rem;
 .tidy .what { flex: 1; display: flex; flex-direction: column; gap: 0.1rem; min-width: 0; }
 .tidy .what strong { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
 .tidy li.held { opacity: 0.6; }
+.tidy-old { display: flex; align-items: center; flex-wrap: wrap; gap: 0.5rem 0.9rem; margin-top: 1rem; }
 
 /* A setting that sits with the buttons it changes: a box to tick, what it does in a few
    words, and the reasons one click further. The button and the reasons are siblings of the
@@ -960,23 +988,22 @@ input[type='checkbox'] { accent-color: var(--purple); width: 1rem; height: 1rem;
   box-shadow: 0 -6px 20px rgba(46, 36, 56, 0.1); font-weight: 600; color: var(--purple);
 }
 .dock .row { display: flex; justify-content: space-between; align-items: center; gap: 1rem; }
-/* The clips made from this service: one line per fragment, versions under their title. */
-.dock .ready { display: flex; flex-direction: column; gap: 0.5rem; border-bottom: 1px solid var(--line); padding-bottom: 0.6rem; }
-.dock .ready.single { flex-direction: row; align-items: center; flex-wrap: wrap; }
-.dock .ready-says { color: var(--green); font-weight: 600; }
-.dock .ready-title { flex: 1; min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
-.dock .ready-row { display: flex; align-items: center; }
-.dock .ready-toggle { display: flex; align-items: baseline; gap: 0.35rem; padding: 0.15rem 0; font-weight: 600; text-align: left; }
-.dock .ready-toggle .meta { font-weight: 500; }
-.dock .ready-open { margin-left: 0.4rem; font-size: var(--text-sm); color: var(--purple); text-decoration: underline; text-underline-offset: 3px; }
-.made-list { list-style: none; margin: 0; padding: 0 0.4rem 0 0; max-height: min(45vh, 26rem); overflow-y: auto; display: flex; flex-direction: column; gap: 0.7rem; }
-.made-list li { display: flex; flex-direction: column; gap: 0.2rem; }
-.made-head { display: flex; align-items: baseline; gap: 0.5rem; color: var(--ink); }
-.made-head strong { font-weight: 600; }
-.made-version { display: flex; align-items: center; gap: 0.3rem 0.8rem; flex-wrap: wrap; padding: 0.3rem 0.5rem; border-radius: var(--r-md); font-weight: 500; color: var(--ink); background: var(--lavender); }
-.made-version:not(.latest) { background: none; border: 1px dashed var(--line); }
-.made-version .tc { font-family: var(--mono); font-size: var(--text-sm); }
-.made-acts { margin-left: auto; display: flex; gap: 0.3rem; }
+/* The clips made from this service: a card per fragment, the newest version up front. */
+.made-anchor { scroll-margin-top: 5.5rem; }
+.made-grid { list-style: none; margin: 0; padding: 0; display: grid; grid-template-columns: repeat(auto-fill, minmax(18rem, 1fr)); gap: 0.7rem; align-items: start; }
+.made-card { display: flex; flex-direction: column; gap: 0.6rem; padding: 0.8rem 0.9rem; border: 1px solid var(--line); border-radius: var(--r-md); background: var(--white); }
+.made-card.fresh { border-color: var(--green); box-shadow: 0 0 0 1px var(--green) inset; }
+.made-top { display: flex; flex-direction: column; gap: 0.2rem; min-width: 0; }
+.made-top .new { align-self: flex-start; font-size: var(--text-sm); font-weight: 600; color: var(--green); }
+.made-title { font-weight: 600; color: var(--ink); line-height: 1.3; }
+.made-card .tc { font-family: var(--mono); font-size: var(--text-sm); }
+.made-acts { display: flex; align-items: center; gap: 0.4rem; flex-wrap: wrap; }
+.made-older { list-style: none; margin: 0; padding: 0.5rem 0 0; border-top: 1px solid var(--line); display: flex; flex-direction: column; gap: 0.35rem; }
+.made-older li { display: flex; flex-wrap: wrap; justify-content: space-between; align-items: center; gap: 0.3rem 0.5rem; }
+.made-older .which { flex: 1 0 auto; display: flex; flex-direction: column; font-size: var(--text-sm); color: var(--ink); font-weight: 600; }
+.made-older .which .tc { font-weight: 400; color: var(--muted); font-size: var(--text-xs); white-space: nowrap; }
+.made-older .which .copy { font-weight: 400; color: var(--muted); font-size: var(--text-xs); }
+.older-acts { display: flex; gap: 0.2rem; margin-left: auto; }
 /* On the fragment itself: made already, and where to find it. */
 .suggestion .made-here { display: flex; align-items: center; justify-content: space-between; gap: 0.4rem 1rem; flex-wrap: wrap; margin: 0.6rem 0 0; padding: 0.45rem 0.6rem; border-radius: var(--r-md); background: rgba(46, 125, 91, 0.08); color: var(--green); font-weight: 600; font-size: var(--text-md); }
 .suggestion .made-here .meta { font-weight: 500; }
@@ -1001,25 +1028,57 @@ input[type='checkbox'] { accent-color: var(--purple); width: 1rem; height: 1rem;
 .how { margin: 0.6rem 0 0; padding-left: 1.1rem; display: flex; flex-direction: column; gap: 0.35rem; font-size: var(--text-md); color: var(--muted); }
 .how b { color: var(--ink); font-weight: 600; }
 
-/* end screen editor */
-.outro-edit { display: grid; grid-template-columns: 220px 1fr; gap: 1.6rem; align-items: start; }
-/* The preview stays in view while you work down the settings beside it. The grid places
+/* end screen editor: the screen itself, with what has no place on it beside it */
+/* The screen's column is as wide as the whole screen can be while it fits the window in
+   height, toolbar and all, on a laptop as well. */
+.outro-studio {
+  display: grid; grid-template-columns: min(320px, max(200px, calc((100vh - 24rem) * 0.5625))) 1fr;
+  gap: 1.8rem; align-items: start;
+}
+/* The screen stays in view while you work down the settings beside it. The grid places
    its items at the top by default, which leaves a sticky child no room to travel, so the
    cell is stretched to the row and the sticky box sits inside it. */
-.outro-preview { align-self: stretch; }
-.outro-preview .stuck { position: sticky; top: 0; }
-.outro-preview .hint { margin-top: 0.4rem; }
-.sheet-body .outro-settings > .group:first-child { border-top: none; padding-top: 0; margin-top: 0; }
-/* The preview shrinks before it gives up its column: stacking it on top pushes every
-   setting a screenful down, which is worse than a smaller picture. */
-@media (max-width: 900px) { .outro-edit { grid-template-columns: 150px 1fr; gap: 1rem; } }
-@media (max-width: 560px) {
-  .outro-edit { grid-template-columns: 1fr; }
-  .outro-preview .stuck { position: static; }
-  .outro-preview { max-width: 180px; }
+.studio-stage { align-self: stretch; }
+.studio-stage .stuck { position: sticky; top: 0; }
+.studio-stage .hint { margin-top: 0.45rem; }
+.sheet-body .studio-side > .group:first-child { border-top: none; padding-top: 0; margin-top: 0; }
+@media (max-width: 900px) { .outro-studio { grid-template-columns: min(260px, max(200px, calc((100vh - 24rem) * 0.5625))) 1fr; gap: 1.2rem; } }
+@media (max-width: 620px) {
+  .outro-studio { grid-template-columns: 1fr; }
+  .studio-stage .stuck { position: static; }
+  .studio-stage { max-width: 300px; }
 }
+/* What can be done to the text that is picked, right above it. */
+.line-tools { display: flex; align-items: center; gap: 0.25rem; height: 2.1rem; margin-bottom: 0.5rem; white-space: nowrap; }
+.line-tools > .meta { overflow: hidden; text-overflow: ellipsis; }
+.line-tools button.small { padding: 0.22rem 0.45rem; }
+.line-tools .size { min-width: 1.5rem; text-align: center; font-family: var(--mono); font-size: var(--text-sm); color: var(--ink); }
+.line-tools input[type='color'] { width: 2.1rem; height: 1.75rem; padding: 0.1rem; }
+.line-tools button.on { background: var(--lavender); border-color: var(--purple); }
+.line-tools button.bare { margin-left: auto; }
+/* The labels that are dragged onto the screen. */
+.tag-tray { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 0.45rem; margin: 0.5rem 0; }
+.tag-chip {
+  display: flex; flex-direction: column; align-items: flex-start; gap: 0.1rem; min-width: 0; text-align: left;
+  padding: 0.5rem 0.7rem; cursor: grab; background: var(--lavender); border: 1px dashed var(--purple-soft);
+}
+.tag-chip:active { cursor: grabbing; }
+.tag-chip.free { background: var(--white); }
+.tag-chip strong { font-size: var(--text-md); color: var(--purple); }
+.tag-chip .value { max-width: 100%; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; font-size: var(--text-xs); font-weight: 500; color: var(--ink); }
+.tag-chip .value.empty { color: var(--muted); font-style: italic; }
+.bg-bits { display: flex; align-items: center; gap: 0.6rem 1rem; flex-wrap: wrap; margin-top: 0.6rem; }
+.studio-side label.inline { display: flex; align-items: center; gap: 0.5rem; }
+.studio-side .logos { margin-bottom: 0.5rem; }
+.more-outro summary { cursor: pointer; font-weight: 600; color: var(--purple); }
+.more-outro[open] summary { margin-bottom: 0.9rem; }
+.more-outro .made { display: flex; gap: 1rem; align-items: flex-start; margin-top: 1rem; }
+.more-outro .made video { width: 132px; flex: none; aspect-ratio: 9 / 16; border-radius: var(--r-md); background: #000; display: block; }
+.more-outro .made .hint { margin-top: 0; }
+.more-outro .made .own-film { margin-top: 0.5rem; }
+
 .endscreen { position: relative; width: 100%; aspect-ratio: 9 / 16; border-radius: var(--r-md); overflow: hidden; background: #17121D; }
-.endscreen .line { position: absolute; line-height: 1.15; white-space: pre-wrap; cursor: grab; touch-action: none; }
+.endscreen .line { position: absolute; line-height: 1.15; white-space: pre-wrap; cursor: grab; touch-action: none; user-select: none; }
 /* The camera moves of backend/outro.py, on the background only: ZOOM 1.12 and DRIFT 1.08. */
 .endscreen-bg { position: absolute; inset: 0; animation-timing-function: linear; animation-iteration-count: infinite; }
 .endscreen-bg.moving-in { animation-name: endscreen-in; }
@@ -1030,31 +1089,23 @@ input[type='checkbox'] { accent-color: var(--purple); width: 1rem; height: 1rem;
 @keyframes endscreen-up { from { transform: translateY(4%) scale(1.08); } to { transform: translateY(-4%) scale(1.08); } }
 @media (prefers-reduced-motion: reduce) { .endscreen-bg { animation: none; } }
 .endscreen .line:hover { outline: 1px dashed rgba(255, 255, 255, 0.6); outline-offset: 3px; }
-.endscreen .line.on { outline: 1px solid rgba(255, 255, 255, 0.9); outline-offset: 3px; }
+.endscreen .line.on, .endscreen .line:focus-visible { outline: 1px solid rgba(255, 255, 255, 0.9); outline-offset: 3px; }
 .endscreen .line:active { cursor: grabbing; }
+.endscreen .line.typing { cursor: text; user-select: text; outline: 2px solid #fff; outline-offset: 4px; caret-color: currentColor; }
+/* A church detail is one block in the text: shown as one while the line is picked. */
+.endscreen .line .tag { border-radius: 0.2em; }
+.endscreen .line.on .tag, .endscreen .line.typing .tag { background: rgba(255, 255, 255, 0.16); box-shadow: 0 0 0 1px rgba(255, 255, 255, 0.55); }
+.endscreen .line .tag.empty { opacity: 0.55; font-style: italic; }
+.endscreen.dropping { outline: 3px dashed var(--purple); outline-offset: 3px; }
 .endscreen .veil { position: absolute; inset: 0; pointer-events: none; }
-.endscreen .outro-logo { position: absolute; height: auto; pointer-events: none; }
-.place-row { display: flex; align-items: center; gap: 0.4rem; margin-top: 0.6rem; flex-wrap: wrap; }
-.line-edit.on { border-color: var(--purple); }
-.seg.small-seg button { padding: 0.15rem 0.45rem; font-size: var(--text-md); line-height: 1.1; }
-.outro-settings .made { display: flex; gap: 1rem; align-items: flex-start; }
-.outro-settings .made video { width: 132px; flex: none; aspect-ratio: 9 / 16; border-radius: var(--r-md); background: #000; display: block; }
-.outro-settings .made .hint { margin-top: 0; }
-.outro-settings .made .hint + .hint { margin-top: 0.5rem; }
+.endscreen .outro-logo { position: absolute; height: auto; cursor: grab; touch-action: none; user-select: none; }
+.endscreen .outro-logo:hover { outline: 1px dashed rgba(255, 255, 255, 0.6); outline-offset: 3px; }
 .seg { display: inline-flex; border: 1px solid var(--line); border-radius: var(--r-md); overflow: hidden; }
 .seg button { border: none; border-radius: 0; padding: 0.35rem 0.7rem; font-size: var(--text-md); font-weight: 500; }
 .seg button + button { border-left: 1px solid var(--line); }
 .seg button.on { background: var(--purple); color: var(--white); }
+.seg.small-seg button { padding: 0.15rem 0.45rem; font-size: var(--text-md); line-height: 1.1; }
 .swatches { display: flex; align-items: center; gap: 0.35rem; flex-wrap: wrap; }
-.lines-edit { display: flex; flex-direction: column; gap: 0.6rem; margin-top: 0.5rem; }
-.line-edit { border: 1px solid var(--line); border-radius: var(--r-md); padding: 0.6rem 0.7rem; }
-.line-edit .top { display: flex; gap: 0.4rem; align-items: center; }
-.line-edit .top input { flex: 1; }
-.line-edit .bits { display: flex; gap: 0.5rem; align-items: center; flex-wrap: wrap; margin-top: 0.45rem; font-size: var(--text-sm); color: var(--muted); }
-.line-edit .bits label { display: flex; align-items: center; gap: 0.25rem; }
-.line-edit .bits input[type='range'] { width: 5.5rem; }
-.line-edit .bits input[type='number'] { width: 4.2rem; padding: 0.15rem 0.3rem; font-family: var(--mono); font-size: var(--text-xs); }
-.line-edit .bits select { padding: 0.15rem 0.3rem; font-size: var(--text-sm); }
 .save-row { display: flex; align-items: center; gap: 0.7rem; margin-top: 1rem; flex-wrap: wrap; }
 
 /* the track gets weight so the flow reads at a glance */
@@ -1085,8 +1136,9 @@ input[type='checkbox'] { accent-color: var(--purple); width: 1rem; height: 1rem;
    lines, and a centred dot then floats in the middle of nothing. */
 .syscheck-list li .dot { align-self: start; margin-top: 0.36rem; }
 .syscheck-list li.bad .dot { background: var(--danger); }
-.syscheck-list li span:last-child { color: var(--muted); }
-.syscheck-list li.bad span:last-child { color: var(--danger); }
+.syscheck-list li > span:nth-child(3) { color: var(--muted); }
+.syscheck-list li.bad > span:nth-child(3) { color: var(--danger); }
+.syscheck-list li > button { grid-column: 3; justify-self: start; margin-top: 0.2rem; }
 
 /* The proof: ten seconds through the whole chain, with a clip at the end of it. */
 .syscheck-list li.syscheck-prove {
@@ -1382,3 +1434,90 @@ a.button.small { padding: 0.22rem 0.55rem; font-size: var(--text-xs); font-weigh
 .welcome .ask-key .button { display: inline-block; padding: 0.45rem 0.9rem; border-radius: var(--r-md); background: var(--purple); color: var(--white); font-weight: 600; text-decoration: none; }
 .welcome .ask-key .button:hover { background: var(--purple-soft); }
 .welcome .ask-key .hint { margin: 0.6rem 0 0; }
+
+/* The font picker: a button that shows the chosen font in itself, and a list in which every
+   name is drawn in its own face. The list hangs off the window, above the brand panel. */
+.font-pick {
+  display: inline-flex; align-items: center; justify-content: space-between; gap: 0.6rem;
+  width: 100%; min-width: 0; padding: 0.35rem 0.6rem; color: var(--ink); font-weight: 400; text-align: left;
+}
+.font-pick .name { font-size: var(--text-lg); line-height: 1.25; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.font-pick svg { flex: none; color: var(--muted); }
+.font-pick[aria-expanded='true'] { border-color: var(--purple); }
+.font-list {
+  position: fixed; z-index: 60; margin: 0; padding: 0.3rem 0; list-style: none; overflow-y: auto;
+  background: var(--white); border: 1px solid var(--line); border-radius: var(--r-md);
+  box-shadow: 0 14px 40px rgba(23, 18, 29, 0.22); outline: none;
+}
+.font-list .kind {
+  padding: 0.55rem 0.8rem 0.2rem 1.7rem; color: var(--muted); font-size: var(--text-xs); font-weight: 600;
+  text-transform: uppercase; letter-spacing: 0.06em;
+}
+.font-list [role='option'] {
+  position: relative; display: flex; align-items: baseline; justify-content: space-between; gap: 0.8rem;
+  padding: 0.3rem 0.8rem 0.3rem 1.7rem; cursor: pointer; color: var(--ink);
+}
+.font-list [role='option'] .name { font-size: 1.2rem; line-height: 1.35; white-space: nowrap; }
+.font-list [role='option'] .says { color: var(--muted); font-size: var(--text-xs); text-align: right; }
+.font-list [role='option'].active { background: var(--lavender); }
+.font-list [role='option'].chosen .name { color: var(--purple); }
+.font-list [role='option'].chosen::before { content: '✓'; position: absolute; left: 0.7rem; top: 50%; transform: translateY(-50%); color: var(--purple); font-size: var(--text-sm); }
+
+/* A button that reads as a link in a sentence. */
+button.link {
+  border: none; background: none; padding: 0; color: var(--purple); font-weight: 600; font-size: inherit;
+  text-decoration: underline; text-underline-offset: 2px;
+}
+button.link:hover:not(:disabled) { color: var(--purple-soft); }
+
+/* In a grid of fields a switch or a file button keeps its own width, not the column's. */
+.fields > .seg, .fields > .upload-link { justify-self: start; }
+
+/* A list typed one item at a time: chips, then the item being typed. */
+.list-input {
+  display: flex; flex-wrap: wrap; align-items: center; gap: 0.3rem; min-width: 0; cursor: text;
+  border: 1px solid var(--line); border-radius: var(--r-md); padding: 0.25rem 0.35rem; background: var(--white);
+}
+.list-input:focus-within { outline: 2px solid var(--purple); outline-offset: -1px; border-color: var(--purple); }
+.list-input input { flex: 1 1 8rem; min-width: 6rem; border: none; padding: 0.15rem 0.3rem; outline: none; }
+.list-input input:focus { outline: none; }
+.chip-item {
+  display: inline-flex; align-items: center; gap: 0.1rem; padding: 0.1rem 0.15rem 0.1rem 0.55rem;
+  background: var(--lavender); border-radius: var(--r-sm); color: var(--ink); font-size: var(--text-md);
+}
+.chip-item button.bare { padding: 0 0.3rem; font-size: var(--text-xs); color: var(--muted); }
+
+/* The Kerkdienstgemist page, with what was found there beside it. */
+.station-field { display: flex; align-items: center; gap: 0.7rem; flex-wrap: wrap; min-width: 0; }
+.station-field input { flex: 1 1 14rem; min-width: 0; }
+.station-field .ok { color: var(--green); font-weight: 600; font-size: var(--text-md); }
+.station-field .wrong { color: var(--danger); font-size: var(--text-sm); }
+.brand-one { margin-top: 0.3rem; }
+
+/* End screen lines: the church's details to drop in, shown for the line being edited. */
+
+/* Between the two places in the bar: the work goes from the one to the other. */
+.appbar .pages { align-items: center; }
+.appbar .pages .then { color: rgba(237, 230, 244, 0.45); font-size: var(--text-lg); line-height: 1; padding: 0 0.1rem; }
+
+/* The line on an empty page that points to the other place, for whoever landed in the wrong one. */
+.page-head .aside { margin-top: 0.6rem; font-size: var(--text-md); }
+
+/* Where you are, and the way back: above an open service, and above a clip cut from one. */
+.crumbs { display: flex; align-items: baseline; gap: 0.5rem; min-width: 0; margin: -0.4rem 0 1.1rem; font-size: var(--text-md); color: var(--muted); }
+.crumbs .here { color: var(--ink); font-weight: 600; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.crumbs button.link { text-decoration: none; white-space: nowrap; }
+.crumbs button.link:hover { text-decoration: underline; }
+
+/* The start page: services already in, then where a new one comes from. */
+.start-title { font-size: var(--text-lg); margin: 0 0 0.7rem; }
+.earlier { margin-bottom: 1.8rem; }
+.earlier .chip.more { align-self: center; color: var(--purple); font-size: var(--text-sm); }
+.station .already { display: inline-flex; align-items: center; gap: 0.6rem; }
+
+/* Who preached, on the card of the service: the name to click, or a way to fill it in. */
+.preacher-name { text-decoration: none; }
+.preacher-name span { font-size: 0.85em; opacity: 0.6; }
+.preacher-name:hover span { opacity: 1; }
+.preacher-name.empty { font-weight: 500; text-decoration: underline; text-decoration-style: dotted; }
+.preacher-edit input { width: 14rem; max-width: 100%; padding: 0.1rem 0.4rem; font-size: var(--text-sm); }

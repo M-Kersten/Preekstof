@@ -14,10 +14,11 @@ Upload video → Transcribe Dutch speech → Edit subtitles → Choose subtitle 
 
 Part 1 uses a **static** centre crop. Person tracking and animated camera movement are reserved for Part 2 (see "Part 2 hooks" below).
 
-There are two entry points on the page:
+There are two places in the app bar, **Dienst › Clip**, in the order the work goes through them:
 
-- **Full service**: bring in a complete recording (60–120 minutes) by pasting the link the church already publishes it at or by uploading the file, let the AI suggest clip-worthy moments, review and adjust them, and send the ones you pick into the clip editor. See "Full service clip discovery" below.
-- **Clip**: the single-clip editor described above.
+- **Dienst** (full service): bring in a complete recording (60–120 minutes) by pasting the link the church already publishes it at or by uploading the file, let the AI suggest clip-worthy moments, review and adjust them, and send the ones you pick into the clip editor. See "Full service clip discovery" below.
+- **Clip**: the single-clip editor described above. Clips cut from a service open here, and a
+  short fragment you already have can be dropped in directly.
 
 ## Quick start (no technical knowledge needed)
 
@@ -83,7 +84,13 @@ The first time the app opens it walks through what it needs: a Claude API key, t
 the church, and the church's number on kerkdienstgemist.nl. The key is tried against the API
 before it is written down, so a mis-pasted one says so on the spot rather than twenty minutes
 into the first run, and it takes effect without a restart. Everything asked there stays
-editable under **Instellingen → Merk instellen**, and **Instellingen → Instellen opnieuw** walks through it again.
+editable afterwards. The key has a window of its own, **Instellingen → Sleutel van Claude**: it says
+whether there is one, takes a new one (tried the same way before it is kept) and can take it off
+the computer again. The readiness check sends you there with a **Sleutel invullen** button when the
+key is what is missing, and both the check and a failed analysis name that window instead of
+config.env. The church details are under **Instellingen → Kerk en huisstijl**, and
+**Instellingen → Eerste stappen opnieuw** walks through the welcome again with what was filled in
+already in place.
 
 ### Where a church's own work lives
 
@@ -260,7 +267,7 @@ clip. `POLISH_CLIPS=0` in `config.env` turns it off and leaves the words exactly
 So the file holds `words` in groups, ordered from droppable to precious inside each group and
 between them, and `initial_prompt()` trims from the front until what is left fits. Words the model
 already gets right earn nothing and are left out; what is in there is what it gets wrong. A church's
-own names (preachers, series, locations, set under **Merk en afsluiter**) go last and are never
+own names (preachers, series, locations, set under **Kerk en huisstijl → Woorden**) go last and are never
 trimmed, because a preacher's name is the one thing the model cannot guess.
 
 Whatever does not fit goes in `corrections` instead, applied to the finished text, where nothing
@@ -281,7 +288,7 @@ right:
 The old list was worse than no prompt, because it spent the budget on words the model already knew
 and never mentioned a shepherd.
 
-On top of it, each brand keeps **its own words**, edited under **Merk en afsluiter**: who preaches here, the series that are running, the hymnals they sing from, the locations. Those go into the prompt in front of the audio, which is where names are won or lost.
+On top of it, each brand keeps **its own words**, edited under **Kerk en huisstijl → Woorden**: who preaches here, the series that are running, the hymnals they sing from, the locations. Those go into the prompt in front of the audio, which is where names are won or lost.
 
 And the app learns. When you correct a subtitle line, it compares your version with the machine's and works out which words actually changed. A word that sounds like what it replaced ("brie" for "Bree") or that only gained a capital in the middle of a line ("heilige geest" for "Heilige Geest") is offered back: **Zal ik dit onthouden?** Say yes and it goes in the church's list, so next Sunday it comes out right. A rewritten sentence, an added or dropped word, and sentence case at the start of a line are all left alone, because none of them teaches the model to hear.
 
@@ -459,7 +466,7 @@ The editing sits in four tabs beside the preview: **Ondertitels** (with the hook
 5. Pick a style: font, weight, size (24–200), text colour, outline size and colour, optional dark translucent background, and how a line appears. Subtitles always sit bottom-centre, above the safe margin that Reels and Shorts overlay with UI. A bigger font spreads over more lines (up to three) before anything is scaled down, so turning the size up really does make the text bigger on screen.
 6. Put the church logo in a corner if you want one. The **Logo in beeld** panel picks the corner, the width as a share of the frame, the opacity and the margin, and draws it straight into the preview. Files live in `templates/logos/` and are shared with the end screen.
 
-   Subtitle style and corner logo are a **house style**, set once (`backend/house.py`). A change in one clip becomes the default of the active brand and goes along to every other clip that still had the old default and has no video yet; a new clip, from a service or on its own, starts from it. **Alleen voor deze clip** keeps one clip apart, both ways.
+   Subtitle style and corner logo are a **house style**, set once (`backend/house.py`). A change in one clip becomes the default of the active brand and goes along to every other clip that still had the old default and has no video yet; a new clip, from a service or on its own, starts from it. **Alleen voor deze clip** keeps one clip apart, both ways. The subtitles can also be set without a clip, under **Instellingen → Kerk en huisstijl → Ondertitels**; that goes through `PUT /house/style` and reaches the same clips a change in a clip would.
 7. Click **Video maken**. Rendering runs as a background job with a progress bar. When it finishes, the window **Klaar om te delen** opens: the clip in each shape it can be made in, sharp stills to use as its cover, and the text to put under the post. See [After the render](#after-the-render-the-shapes-the-cover-and-the-text-under-the-post). It comes back later under **Delen en downloaden**.
 
 The preview is an HTML `<video>` with `object-fit` mimicking the static crop and an HTML overlay for subtitles; it uses the same fonts and layout rules as the renderer. When the clip ends, the outro plays in the preview as well. Nothing is rendered until you click **Render video**.
@@ -642,13 +649,17 @@ somebody edits by hand is kept, and wins over the settings until **Opnieuw schri
 
 Without a key the texts come from the clip's title and summary, and the window says which it is
 showing. `WRITE_POSTS=0` in `config.env` makes that permanent. The tone (*je* or *u*), the hashtags
-and the link sit in the window itself and under **Merk instellen → Delen**.
+and the link sit in the window itself and under **Kerk en huisstijl → Delen**, where the hashtags
+are typed one at a time like the service times: a space or Enter ends one, and the # is added.
 
 ## Bringing the recording in
 
-One service is open at a time. **Andere dienst kiezen** puts it away and brings the chooser
-back; it is not a delete, so the recording, its text and its clips stay where they are and
-the service reappears under **Eerder mee gewerkt**, which is `GET /services`. Throwing one
+One service is open at a time. **← Alle diensten**, above it, puts it away and brings the
+start page back; it is not a delete, so the recording, its text and its clips stay where they
+are and the service reappears under **Verder met een dienst**, which is `GET /services`. Each
+entry there carries the `link` it was fetched from, so the church's Kerkdienstgemist list
+marks a service that is already in as **Al binnen** with **Openen**, rather than offering to
+fetch it a second time. A clip cut from a service has **← Terug naar de dienst** above it. Throwing one
 away is still **Ruimte vrijmaken**, which knows which recordings are held by clips that have
 not been made yet.
 
@@ -681,6 +692,15 @@ in the address of the church's page: `kerkdienstgemist.nl/stations/1341` → `13
 it, that block explains where to find it and links to the site. Private and locked
 recordings are left out of the list, since they cannot be fetched anyway.
 
+Who preached comes from the recording's `artist` field, which plenty of churches leave empty;
+station 1341 is one of them, and every Sunday there is called "Kerkdienst ochtend". So the
+card of an open service has **+ Voorganger**, which saves the name on that service
+(`PUT /services/{id}/about` with `preacher`, leaving the subject and the series alone). The
+field suggests the names under **Woorden** and those used on earlier services. The name then
+stands under **Verder met een dienst**, and in the station list beside a service that is
+already in, where the platform gave none. It also goes to the search and to the careful
+writing out of each clip, as it did when it came from the platform.
+
 Times are read from the stamp as written (`2026-08-30T10:00:00+02:00` → "zondag 30 augustus
 · 10:00") rather than through `Date`, so a service at ten o'clock says ten o'clock whatever
 timezone the computer looking at it is set to; `frontend/test/dates.ts` pins that down.
@@ -699,7 +719,7 @@ Link or upload → Transcribing → Analyzing service → Suggestions ready → 
 4. Candidate boundaries are snapped to sentence boundaries and proposals covering the same moment are merged (the extra boundaries stay available as alternatives).
 5. A sermon too long for one passage gets a **second round**, which reads every surviving proposal at once, with the shape of the service and an excerpt of what is actually said, and picks the ones worth posting. Confidence from two separate reads is not comparable on its own: the best moment of a dull three minutes scores the same as the best moment of the service. Every proposal comes back with a one-line verdict, including the ones passed over. A sermon that fitted in one passage skips this round entirely, because the model already had all of it in front of it.
 6. **De dienst** holds both ways of working beside one timeline and one player, which stay in view on the left while the list on the right scrolls. Once there are fragments, the card above folds to a single line; **Instellingen** on it opens the transcription choices and **Opnieuw zoeken** again. **Fragmenten** lists the moments best first, hand-cut ones above the found ones, with the shape of the service drawn behind them. The ones that were found but passed over sit behind **Ook gevonden, niet voorgesteld** with the reason they lost. **Beluister** plays just that range; **Begin en einde bijstellen** opens the full excerpt and the boundary editor. Each boundary shows the words around the cut with a gold mark where it falls; clicking a word puts the cut right before or after it, with a little room so the word is not clipped and never into its neighbour (`frontend/src/edges.ts`). **‹ zin** and **zin ›** jump to the previous or next sentence end, and `mm:ss.s` input and ±1 second nudges stay for the rest. Every change plays the three seconds up to an end, or from a start, and the player stops on the cut itself: it is watched every frame, because `timeupdate` alone overshoots by up to a quarter of a second. **Hele tekst** is the whole service to read through, search and cut from yourself; see [Reading the service yourself](#reading-the-service-yourself). Selections and edits are saved automatically.
-7. **Process selected clips** creates a normal clip project per selected range. Each one is then heard again over its own seconds, at the careful setting, so the subtitles a viewer reads are not the scan's; and the speaker is found in it, so it opens already framed. Both steps report into the bar at the bottom of the screen. That bar also holds the finished clips, one line per fragment in the order of the service (`frontend/src/versions.ts`): a fragment processed again shows its versions under its title, newest first, marked when two have the very same begin and end, and an older version can be thrown away there (`DELETE /services/{id}/clips/{projectId}`, which removes the clip folder). The fragment card says it was processed too, with a button to the newest version, and warns before a second run makes a copy. **Bewerken** switches to the Clip tab for subtitles, styling, framing and rendering. Nothing about rendering lives in the discovery layer.
+7. **Maak clips** creates a normal clip project per selected range. Each one is then heard again over its own seconds, at the careful setting, so the subtitles a viewer reads are not the scan's; and the speaker is found in it, so it opens already framed. Both steps report into the bar at the bottom of the screen, which holds only what is still to do: how many fragments are chosen, the button, and the progress while it runs. The finished clips get their own block, **Clips van deze dienst**, between the card of the service and **De dienst**: one card per fragment in the order of the service (`frontend/src/versions.ts`), with **Bewerken** for the newest version. A fragment processed again says how many versions it has; opened, they are listed newest first, marked when two have the very same begin and end, and each can be opened or thrown away (`DELETE /services/{id}/clips/{projectId}`, which removes the clip folder). When a run ends, the page scrolls to that block and the clips it made are marked **Net gemaakt**. The fragment card says it was made too, with a button to the newest version, and warns before a second run makes a copy. **Bewerken** switches to the Clip tab for subtitles, styling, framing and rendering. Nothing about rendering lives in the discovery layer.
 
    Nothing is cut at this point. A clip records which recording it came from and which seconds it covers, and the renderer seeks into the original, so a finished clip is one encode away from the camera instead of two and processing eight moments takes a moment rather than several minutes. `clips.source_of()` answers where a clip's footage is; `clips.materialise()` gives a clip its own copy, which only happens when the recording is about to be removed.
 
@@ -769,7 +789,7 @@ Hand-cut moments carry `source: "self"` and the search may never touch them:
   the page.
 - **Opnieuw zoeken** replaces what the search found and leaves them alone.
 
-Only **Gekozen fragmenten verwerken** actually locks the list, because it walks the fragments
+Only **Maak clips** actually locks the list, because it walks the fragments
 as it goes. While the search runs, the dock says so and the button waits.
 
 ### One call, not sixteen
@@ -920,8 +940,9 @@ The interface between discovery and production is one function, `create_clip(sou
 ## Disk space
 
 A 90-minute service is a few GB in, so a church doing this every week fills a laptop inside a
-couple of months. **Opruimen** in the app bar shows what is taking up room and what letting go of
-it would give back.
+couple of months. **Instellingen → Ruimte vrijmaken** shows what is taking up room and what letting
+go of it would give back. A clip with footage of its own says which service it was cut from, and
+**Alles ouder dan 4 weken weggooien** only shows when it would free something.
 
 - Working audio (a 170 MB wav per service) is thrown away on every start, as soon as there is a
   transcript to show for it. It takes a second to make again.
@@ -933,8 +954,8 @@ it would give back.
   again only when nothing is waiting on them.
 - A clip that owns a copy of its footage lets go of it once its video has been made.
 
-When free space drops below 3 GB the readiness check says so and names how much Opruimen could
-give back.
+When free space drops below 3 GB the readiness check says so and names how much Ruimte vrijmaken
+could give back.
 
 ## When something goes wrong
 
@@ -974,13 +995,15 @@ give back.
 
 ## Brands: one setup per church
 
-Everything that makes a video belong to a church lives in a **brand**: the church details, the end screen, the default subtitle style and the default background music. Work for two locations or two churches and you make a brand for each, then switch between them in the **Merk en afsluiter** panel. New clips take the settings of the brand that is active, and the end screen is rebuilt when you switch.
+Everything that makes a video belong to a church lives in a **brand**: the church details, the end screen, the default subtitle style and the default background music. Work for two locations or two churches and you make a brand for each, then switch between them at the top of **Instellingen → Kerk en huisstijl**. New clips take the settings of the brand that is active, and the end screen is rebuilt when you switch.
+
+That window has five tabs: **Gegevens** (name, service times, Instagram, the Kerkdienstgemist page), **Ondertitels** (the house subtitles), **Eindscherm**, **Woorden** (names the transcription has to know, with the preachers already named in your services offered with one click) and **Delen**. One **Opslaan** covers all five; a tab with changes that are not saved yet carries a dot, and the line beside the button names those tabs.
 
 Brands are stored as `templates/brands/<id>.json`, with `templates/brands/actief.json` naming the active one. On the first start the old `church.json` and `outro.json` are folded into one brand automatically, so nothing is lost.
 
 ## Logos
 
-Logo files live in `templates/logos/` (ignored by git) and are used in two places: the corner of the clip (per project, in the **Logo in beeld** panel) and the end screen (per brand, in **Merk en afsluiter**). Upload once from either panel; png with transparency looks best. The corner logo is composited by FFmpeg with `overlay` at the chosen opacity and margin.
+Logo files live in `templates/logos/` (ignored by git) and are used in two places: the corner of the clip (per project, in the **Logo in beeld** panel) and the end screen (per brand, under **Kerk en huisstijl → Eindscherm**). Upload once from either panel; png with transparency looks best. The corner logo is composited by FFmpeg with `overlay` at the chosen opacity and margin.
 
 ## Background music
 
@@ -1019,13 +1042,13 @@ Speech is levelled to -14 LUFS with `loudnorm` before the music is mixed in, and
   }
   ```
 
-- `templates/outro.json` holds the look. **The Afsluiter panel in the Clip tab edits all of it**: background (solid colour, gradient with up to four colours and a direction, or an uploaded image with a darkening slider), font, duration, and the text lines with their size, colour, weight, font, letter spacing and capitals. Placement is direct: drag a line in the preview to move it up or down, drag it to the left or right third to align it there, or use **Zet alles boven / midden / onder** to move the whole block at once. The panel draws the end screen live while you type and rebuilds the video when you press **Opslaan en vernieuwen**. The file is created on the first start from the defaults; `templates/outro.example.json` is the copy in the repository. Every field:
+- `templates/outro.json` holds the look. **The Eindscherm tab under Kerk en huisstijl edits it on the screen itself** (`frontend/src/components/brand/EndScreen.tsx`). Click a text to type in it, with the caret where the click landed; drag it up or down, or into the left or right third to align it there; double click an empty spot for new words. The church's details are labels beside the screen (**Naam van de kerk**, **Diensttijden**, **Instagram**, each with its current value): dragged onto an empty spot they become a line of their own, dragged into a text they stand among its words, and a click puts one under the rest. In a text a detail is one block with its value in it, stored as `{churchName}`, `{serviceTimes}` or `{instagram}`, so a change under **Gegevens** carries through; nobody types a placeholder, and a space is put between the words and the block where they would touch. The text that is picked gets a small toolbar: size, colour, bold, remove. Beside the screen stay the font (one for every line), the background (solid colour, gradient with up to four colours and a direction, or an uploaded image with a darkening slider), the logo (picked and sized there, dragged into place on the screen) and, folded away, the movement, the duration and the video as it was last made. A font per line, capitals, letter spacing and exact heights are still read from `outro.json` but no longer set in the panel; a line with capitals switched on gets them written into its words the first time it is typed in, so nothing stays on that cannot be switched off. Smaller text lies on top of larger, so a church name over two lines does not cover the words above it. The panel draws the end screen live while you type and rebuilds the video when you press **Opslaan**, and asks before it closes on changes that were not saved. The file is created on the first start from the defaults; `templates/outro.example.json` is the copy in the repository. Every field:
 
   | Field | Meaning |
   | --- | --- |
   | `generate` | `false` keeps your own `outro.mp4` and never regenerates it |
   | `duration` | length in seconds (1–30) |
-  | `font` | `Inter`, `Montserrat`, `Poppins` or `Arial`, used by every line without its own `font` |
+  | `font` | any family in `templates/fonts/` (see Fonts below) or `Arial`, used by every line without its own `font` |
   | `fade` | fade in and out, in seconds |
   | `background.type` | `solid`, `gradient` or `image` |
   | `background.color` | the colour for `solid` |
@@ -1049,11 +1072,11 @@ Speech is levelled to -14 LUFS with `loudnorm` before the music is mixed in, and
 
 A line that is too wide is wrapped over two lines automatically, inside a 60 px margin on each side, so long church names and service times stay in frame. Move a line with its `y` when the wrapped text ends up too close to the next one.
 
-The camera move only moves the background: a single still, drawn three times larger, that an FFmpeg crop travels over, which is invisible on a gradient or a photograph. The logo is laid on afterwards and the text drawn last, both where they were placed. Text and logo used to travel with the camera, and the finished end screen then looked zoomed in or out against the preview it was designed in. The preview in **Merk instellen → Afsluiter** plays the same move on its background.
+The camera move only moves the background: a single still, drawn three times larger, that an FFmpeg crop travels over, which is invisible on a gradient or a photograph. The logo is laid on afterwards and the text drawn last, both where they were placed. Text and logo used to travel with the camera, and the finished end screen then looked zoomed in or out against the preview it was designed in. The preview in **Kerk en huisstijl → Eindscherm** plays the same move on its background.
 
 A gradient is drawn the way CSS `linear-gradient` draws the preview: between two points just outside the frame, on a line through the middle. FFmpeg's `gradients` source swaps a point outside its picture for a random one, so the gradient is drawn on a canvas that holds both points and cut back to the frame.
 
-The end screen is rebuilt automatically whenever `outro.json` or `church.json` is newer than `outro.mp4`: on start and before every render. In the Clip tab, the **Afsluiter** panel shows the result and has a **Vernieuwen** button, so you can try colours without restarting. `python templates/make_outro.py` does the same from the command line.
+The end screen is rebuilt automatically whenever `outro.json` or `church.json` is newer than `outro.mp4`: on start and before every render. The **Eindscherm** tab shows the made video under its settings, and saving rebuilds it, so you can try colours without restarting. `python templates/make_outro.py` does the same from the command line.
 
 Prefer your own video? Put it in `templates/outro.mp4`. Because its file date is then newer than the config, nothing overwrites it; set `"generate": false` to be certain.
 
@@ -1074,13 +1097,24 @@ by itself whenever the source is newer than the build.
 
 | Family | Character |
 | --- | --- |
-| Inter, Roboto, Open Sans | neutral sans, easy to read at any size |
-| Montserrat, Poppins, Nunito | geometric and friendly |
-| Oswald, Barlow Condensed | condensed, fits more words per line |
+| Inter | neutral sans, easy to read at any size |
+| Montserrat, Poppins, Nunito | geometric and friendly, Nunito with rounded ends |
+| Oswald | condensed, fits more words per line |
 | Bebas Neue, Anton | heavy display, one weight, all caps feel |
 | Lora, Playfair Display | serif, calmer and more formal |
+| Bitter | slab serif, sturdy and very readable over a busy picture |
+| Caveat | handwritten, for a personal line on the end screen |
+| Courier Prime | typewriter, for a quote |
 
-Arial comes from the operating system. The backend scans the folder on request, so **dropping a pair of files named `{Family}-{Weight}.ttf` into `templates/fonts/` adds that font to both the subtitle and end-screen pickers** with no code change. Weights are `Regular`, `Medium`, `SemiBold`, `Bold` and `ExtraBold`; the family name inside the file must be `Family` for Regular and Bold and `Family Weight` for the rest, which is how Google Fonts static instances are built. A family that lacks the chosen weight falls back to its nearest one, so single-weight fonts work everywhere.
+Arial comes from the operating system. Each kind has a heading of its own in the font picker
+(`frontend/src/components/FontPicker.tsx`), which draws every name in its own face; a family
+dropped in that the picker does not know stands under **Overig**. Roboto, Open Sans and Barlow
+Condensed shipped until 0.17 and looked too much like the ones beside them; a style or end
+screen saved with one of them loads with Inter or Oswald instead (`RETIRED_FONTS` in
+`backend/models.py`).
+
+The new families were cut from the variable fonts on Google Fonts at the five weights, named as
+above, and subset to the same characters as the rest. The backend scans the folder on request, so **dropping a pair of files named `{Family}-{Weight}.ttf` into `templates/fonts/` adds that font to both the subtitle and end-screen pickers** with no code change. Weights are `Regular`, `Medium`, `SemiBold`, `Bold` and `ExtraBold`; the family name inside the file must be `Family` for Regular and Bold and `Family Weight` for the rest, which is how Google Fonts static instances are built. A family that lacks the chosen weight falls back to its nearest one, so single-weight fonts work everywhere.
 
 The renderer passes this directory to libass and the browser loads the same files, so the preview matches the output. One difference had to be bridged: a browser asked for 92 px makes the letters 92 px (one em), libass makes the whole line box 92 px, from `usWinAscent` to `usWinDescent`. In Poppins that is 1.76 em, so the same number gave letters little more than half the size. `fonts.line_box()` reads that ratio from each font file. The end screen hands libass the size times the ratio, so its numbers mean what the preview shows; the subtitle preview divides by it, so it shows what libass will draw and the videos stay as they were.
 
@@ -1101,6 +1135,7 @@ PUT  /projects/{id}/music           save the background music for this clip
 PUT  /projects/{id}/meta            save the title, which names the downloaded file
 PUT  /projects/{id}/watermark       save the corner logo {file, corner, width, opacity, margin}
 PUT  /projects/{id}/own             {part: style|watermark, own}: keep it to this clip, or wear the house style again
+PUT  /house/style                   the house subtitles without a clip; unmade clips that wore the old ones go along
 GET  /projects/{id}/look            the colour correction for this clip {on, look: {low, gain, colour} | null}
 PUT  /projects/{id}/enhance         {on}: colour correction for this clip and the house
 POST /projects/{id}/render          start the background render job; {shapes: ["4x5"]} makes

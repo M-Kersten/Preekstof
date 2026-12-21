@@ -218,3 +218,15 @@ def test_the_audio_of_a_written_out_clip_goes_too(tmp_path, monkeypatch):
     assert not (folder / "done" / "work" / "audio.wav").exists()
     assert (folder / "done" / "work" / "subtitles.ass").exists(), "a render needs that one"
     assert (folder / "busy" / "work" / "audio.wav").exists(), "nothing written out yet"
+
+
+def test_a_clip_with_footage_of_its_own_says_which_service_it_came_from(disk):
+    """Three versions of one fragment carry one title; the service and the date tell them apart."""
+    a_service()
+    clip = a_clip("service-1", rendered=True)
+    (models.project_dir(clip.id) / "clip.mp4").write_bytes(b"c" * 1_000_000)
+    clip.sourceVideo = "clip.mp4"
+    models.save_project(clip)
+    found = {i["kind"]: i for i in storage.survey()["items"]}
+    assert found["project"]["source"] == "Dienst"
+    assert found["service"]["source"] == ""

@@ -93,13 +93,13 @@ export default function ClipSuggestions({ service, playing, disabled, onPreview,
               {versions.length > 0 && (
                 <div className="made-here">
                   <span>
-                    ✓ Verwerkt{versions.length > 1 ? `, ${versions.length} versies` : ''}
+                    ✓ Clip gemaakt{versions.length > 1 ? `, ${versions.length} versies` : ''}
                     {cand.selected && (
                       <span className="meta">
                         {' · '}
                         {same
-                          ? 'zo is hij al gemaakt. Nog een keer verwerken geeft een kopie.'
-                          : 'verwerken maakt een nieuwe versie met dit begin en einde. De vorige blijft staan.'}
+                          ? 'zo is hij al gemaakt. Nog een keer maken geeft een kopie.'
+                          : 'opnieuw maken geeft een nieuwe versie met dit begin en einde. De vorige blijft staan.'}
                       </span>
                     )}
                   </span>

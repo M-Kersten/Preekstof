@@ -96,7 +96,7 @@ het zoeken nooit aanraakt:
   naar beneden te duwen.
 - **Opnieuw zoeken** vervangt wat het zoeken vond en laat ze staan.
 
-Alleen **Gekozen fragmenten verwerken** zet de lijst echt op slot, want dat loopt de
+Alleen **Maak clips** zet de lijst echt op slot, want dat loopt de
 fragmenten stuk voor stuk af. Tijdens het zoeken zegt de balk onderaan dat hij nog even
 wacht.
 

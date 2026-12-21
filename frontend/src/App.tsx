@@ -4,6 +4,7 @@ import { heldForNow, holdForNow } from './remember'
 import { useChurch } from './church'
 import BrandPanel, { type BrandTab } from './components/BrandPanel'
 import ClipEditor from './components/ClipEditor'
+import KeyPanel from './components/KeyPanel'
 import Mishap from './components/Mishap'
 import Outdated from './components/Outdated'
 import ServiceView from './components/ServiceView'
@@ -43,6 +44,7 @@ export default function App() {
   const [tidying, setTidying] = useState(false)
   const [proving, setProving] = useState(false)
   const [branding, setBranding] = useState(false)
+  const [keying, setKeying] = useState(false)
   const [brandTab, setBrandTab] = useState<BrandTab>('church')
   const [setup, setSetup] = useState<SetupState | null>(null)
   const church = useChurch()
@@ -79,7 +81,14 @@ export default function App() {
     switchMode('clip')
   }
 
+  /** To the service page, on the service a clip came from when there is one. */
+  const toService = (serviceId?: string) => {
+    if (serviceId) holdForNow('service', serviceId)
+    switchMode('service')
+  }
+
   if (!setup) return null
+  const needsKey = setup.provider !== 'ollama' && !setup.hasKey
   if (!setup.done) {
     return (
       <>
@@ -113,25 +122,31 @@ export default function App() {
           </div>
         </div>
 
-        {/* Where you are. One switch between two workspaces, so it cannot read as a menu. */}
+        {/* Where you are. Two places, in the order the work goes through them: a service
+            gives the moments, and a moment becomes a clip. They used to be called Hele dienst
+            and Losse clip, which read as two different ways of doing the same thing, and left
+            a clip cut from a service standing under "losse". */}
         <nav className="pages" aria-label="Waar wil je aan werken">
           <button
             className={mode === 'service' ? 'on' : ''}
             aria-current={mode === 'service' ? 'page' : undefined}
+            title="De opname van de hele dienst: uitschrijven, momenten zoeken en kiezen"
             onClick={() => switchMode('service')}
           >
-            <ServiceIcon /> Hele dienst
+            <ServiceIcon /> Dienst
           </button>
+          <span className="then" aria-hidden="true">›</span>
           <button
             className={mode === 'clip' ? 'on' : ''}
             aria-current={mode === 'clip' ? 'page' : undefined}
+            title="Eén fragment: ondertitels, beeld en stijl, en de video maken"
             onClick={() => switchMode('clip')}
           >
-            <ClipIcon /> Losse clip
+            <ClipIcon /> Clip
           </button>
         </nav>
 
-        <SystemCheck onProve={() => setProving(true)} />
+        <SystemCheck onProve={() => setProving(true)} onKey={needsKey ? () => setKeying(true) : undefined} />
 
         {/* Things that open on top of your work and close again, folded into one menu:
             none of them is what you came to do on a Sunday. */}
@@ -140,6 +155,8 @@ export default function App() {
             setBrandTab('church')
             setBranding(true)
           }}
+          onKey={setup.provider === 'ollama' ? undefined : () => setKeying(true)}
+          hasKey={setup.hasKey}
           onTidy={() => setTidying(true)}
           onAgain={() => setupApi.reopen().then(setSetup).catch(() => undefined)}
         />
@@ -147,10 +164,13 @@ export default function App() {
       <main className="page">
         <Outdated />
         <Mishap key={mode}>
-          {mode === 'service' ? <ServiceView onOpenClip={openClip} /> : <ClipEditor projectId={projectId} onProjectChange={setProjectId} />}
+          {mode === 'service'
+            ? <ServiceView onOpenClip={openClip} onLooseClip={() => switchMode('clip')} />
+            : <ClipEditor projectId={projectId} onProjectChange={setProjectId} onToService={toService} />}
         </Mishap>
       </main>
       {branding && <BrandPanel tab={brandTab} onClose={() => setBranding(false)} />}
+      {keying && <KeyPanel state={setup} onChange={setSetup} onClose={() => setKeying(false)} />}
       {tidying && <StoragePanel onClose={() => setTidying(false)} />}
       {proving && <ProofPanel onClose={() => setProving(false)} />}
     </>

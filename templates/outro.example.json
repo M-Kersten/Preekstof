@@ -23,14 +23,14 @@
   },
   "lines": [
     {
-      "text": "Welkom",
+      "text": "WELKOM",
       "y": 760,
       "size": 34,
       "weight": "bold",
       "color": "#F0C862",
       "font": "",
       "spacing": 8.0,
-      "uppercase": true,
+      "uppercase": false,
       "delay": 0.0
     },
     {

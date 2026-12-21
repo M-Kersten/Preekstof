@@ -17,7 +17,7 @@ from datetime import datetime, timezone
 from pathlib import Path
 from typing import Literal
 
-from pydantic import BaseModel, Field
+from pydantic import BaseModel, Field, field_validator
 
 from . import places
 
@@ -64,6 +64,15 @@ class Enhance(BaseModel):
 SubtitleAnimation = Literal["none", "fade", "pop", "slide"]
 
 
+# Fonts that shipped once and were swapped for ones that look less alike. A style or an end
+# screen saved with one of them gets its nearest neighbour, rather than a refusal to save.
+RETIRED_FONTS = {"Roboto": "Inter", "Open Sans": "Inter", "Barlow Condensed": "Oswald"}
+
+
+def current_font(name: str) -> str:
+    return RETIRED_FONTS.get(name, name)
+
+
 class Style(BaseModel):
     font: str = "Montserrat"
     fontSize: int = Field(default=64, ge=24, le=200)
@@ -78,6 +87,8 @@ class Style(BaseModel):
     # that keeps time with the voice is what tells a viewer there is a voice worth unmuting.
     highlight: bool = False
     highlightColor: str = "#C9971C"
+
+    _font = field_validator("font")(current_font)
 
 
 class Output(BaseModel):
@@ -403,6 +414,8 @@ class OutroLine(BaseModel):
     uppercase: bool = False
     delay: float = 0.0  # seconds before this line appears
 
+    _font = field_validator("font")(current_font)
+
 
 OutroMotion = Literal["none", "in", "out", "up"]
 
@@ -411,16 +424,18 @@ class OutroConfig(BaseModel):
     generate: bool = True  # false: never touch outro.mp4 (you supply your own video)
     duration: float = Field(default=5.0, ge=1.0, le=30.0)
     motion: OutroMotion = "none"  # a slow dolly, so the end screen is not a still image
-    font: str = "Poppins"  # Inter, Montserrat, Poppins or Arial
+    font: str = "Poppins"  # any family in templates/fonts, or Arial
     fade: float = Field(default=0.4, ge=0.0, le=3.0)  # fade in and out, in seconds
     background: OutroBackground = OutroBackground()
     logo: OutroLogo = OutroLogo()
     lines: list[OutroLine] = [
-        OutroLine(text="Welkom", y=760, size=34, weight="bold", color="#F0C862", spacing=8, uppercase=True),
+        OutroLine(text="WELKOM", y=760, size=34, weight="bold", color="#F0C862", spacing=8),
         OutroLine(text="{churchName}", y=860, size=92, weight="extrabold", delay=0.1),
         OutroLine(text="Elke zondag {serviceTimes}", y=1000, size=46, weight="medium", color="#E7DEF2", delay=0.25),
         OutroLine(text="{instagram}", y=1180, size=52, weight="bold", delay=0.4),
     ]
+
+    _font = field_validator("font")(current_font)
 
 
 

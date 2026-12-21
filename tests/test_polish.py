@@ -139,11 +139,87 @@ def test_only_whole_words_are_matched(known):
 
 
 def test_a_model_that_loses_the_plot_is_capped(known):
-    said = lines(*[f"regel {i} met eveneers erin" for i in range(30)])
+    said = lines(*[f"regel {i} met eveneers erin" for i in range(20)])  # one minute
     out, pairs = swapped(said, *[Swap(line=i, wrong="eveneers", right="Efeziërs")
-                                 for i in range(30)])
+                                 for i in range(20)])
     assert len(pairs) <= 1  # one pair, and at most MOST_SWAPS lines touched
     assert sum(1 for s in out if "Efeziërs" in s.text) == polish.MOST_SWAPS
+
+
+def test_a_longer_clip_may_take_more_swaps(known):
+    """The cap is per minute: a clip of three minutes has three minutes of mishearings."""
+    said = lines(*[f"regel {i} met eveneers erin" for i in range(60)])  # three minutes
+    out, _ = swapped(said, *[Swap(line=i, wrong="eveneers", right="Efeziërs")
+                             for i in range(30)])
+    assert sum(1 for s in out if "Efeziërs" in s.text) == 30
+    assert polish.most_swaps(said) == 3 * polish.MOST_SWAPS
+
+
+def test_a_word_misheard_twice_in_a_line_is_put_right_twice(known):
+    said = lines("Het kenne van God en het kenne van jezelf heeft alles met elkaar te maken")
+    out, pairs = swapped(said, Swap(line=0, wrong="kenne", right="kennen"))
+    assert out[0].text == "Het kennen van God en het kennen van jezelf heeft alles met elkaar te maken"
+    assert pairs == {"kenne": "kennen"}
+
+
+def test_a_sentence_keeps_its_capital(known):
+    said = lines("Trenen om dat doel te bereiken. Trenen, elke dag.")
+    out, _ = swapped(said, Swap(line=0, wrong="trenen", right="trainen"))
+    assert out[0].text == "Trainen om dat doel te bereiken. Trainen, elke dag."
+
+
+def test_a_capital_in_the_middle_of_a_line_is_not_added(known):
+    said = lines("We gaan Trenen en daarna trenen")
+    out, _ = swapped(said, Swap(line=0, wrong="trenen", right="trainen"))
+    assert out[0].text == "We gaan trainen en daarna trainen"
+
+
+# Lines from a real service, as the speech model wrote them under a sermon, with the swap a
+# reader should come back with. The pass has to let every one of these through.
+FROM_A_SERMON = [
+    ("ondangs haar eenzaamheid, ondangs alles in haar leven", "ondangs", "ondanks",
+     "ondanks haar eenzaamheid, ondanks alles in haar leven"),
+    ("onze handel te openen voor u", "handel", "handen",
+     "onze handen te openen voor u"),
+    ("Het kenne van God en het kenne van jezelf heeft alles met elkaar te maken", "kenne", "kennen",
+     "Het kennen van God en het kennen van jezelf heeft alles met elkaar te maken"),
+    ("Hij is een voorafschaduing van Jezus", "voorafschaduing", "voorafschaduwing",
+     "Hij is een voorafschaduwing van Jezus"),
+    ("Het vraagt een zelfovergaven en een nedrigheid", "nedrigheid", "nederigheid",
+     "Het vraagt een zelfovergaven en een nederigheid"),
+    ("Het vraagt een zelfovergaven en een nedrigheid", "zelfovergaven", "zelfovergave",
+     "Het vraagt een zelfovergave en een nedrigheid"),
+    ("Trenen om dat ene doel te bereiken", "Trenen", "Trainen",
+     "Trainen om dat ene doel te bereiken"),
+    ("van wie zich op U werpt en van wie uithelt aan uw borst", "uithelt", "uithuilt",
+     "van wie zich op U werpt en van wie uithuilt aan uw borst"),
+    ("Daarom desto bijzondere denk ik dat zie mij om", "zie", "zij",
+     "Daarom desto bijzondere denk ik dat zij mij om"),
+]
+
+
+@pytest.mark.parametrize("heard, wrong, right, meant", FROM_A_SERMON)
+def test_what_a_sermon_really_got_wrong_is_let_through(known, heard, wrong, right, meant):
+    out, _ = swapped(lines(heard), Swap(line=0, wrong=wrong, right=right))
+    assert out[0].text == meant
+
+
+def test_a_whole_clip_of_them_is_not_cut_short(known):
+    """Every fix above in one clip of half a minute: none falls off the end of the cap."""
+    heard = list(dict.fromkeys(h for h, *_ in FROM_A_SERMON))
+    said = lines(*heard)
+    swaps = [Swap(line=heard.index(h), wrong=w, right=r) for h, w, r, _ in FROM_A_SERMON]
+    out, pairs = swapped(said, *swaps)
+    assert len(pairs) == len(FROM_A_SERMON)
+    assert "Het vraagt een zelfovergave en een nederigheid" in [s.text for s in out]
+
+
+def test_what_cannot_be_read_from_the_sentence_is_left_alone(known):
+    """Not a word for a word: these stay as they were heard, which is what was said."""
+    said = lines("Waereerst die zonen van Jesse?", "Daarom desto bijzondere denk ik")
+    out, pairs = swapped(said, Swap(line=0, wrong="Waereerst", right="Waar zijn"),
+                         Swap(line=1, wrong="desto bijzondere", right="des te bijzonderder"))
+    assert [s.text for s in out] == [s.text for s in said] and pairs == {}
 
 
 # --- what it should not have to think about twice ---------------------------------------

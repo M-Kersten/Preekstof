@@ -235,7 +235,8 @@ its subtitles are read back once by a language model, which has the sentence in 
 size limit. It reads them in a little of the service: about two minutes before and after the clip
 from the quick scan, the names that come back at least twice in the whole service (picked out
 locally, so the hour itself is not sent), what the church wrote about the service, and the word
-list. Around 2,000 to 3,000 tokens per clip.
+list. Around 2,000 to 3,000 tokens per clip. A clip uploaded on its own, or written out again from the editor, is
+read back the same way, with only the word list when there is no service around it.
 
 That pass may swap a word and do nothing else. A swap happens only when what it replaces really
 stands in that line, the two are the same number of words, they look enough alike to be a

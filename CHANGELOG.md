@@ -3,6 +3,37 @@
 Per versie, in gewone taal. Welke versie jij draait staat onderin het paneel dat opengaat
 als je in de balk op **Alles gereed** klikt.
 
+## Nog niet uitgebracht
+
+**Dienst en Clip.** De twee plekken in de balk heten nu **Dienst** en **Clip**, met een pijltje
+ertussen, in de volgorde waarin het werk gaat. Uit een dienst komen momenten, en een moment wordt
+een clip. Onder de oude namen Hele dienst en Losse clip leek het alsof je moest kiezen tussen
+twee manieren van werken. Een clip die je uit een dienst knipte stond bovendien onder *losse*.
+Heb je al een kort stuk video zonder dienst eromheen, sleep het dan bij **Clip** neer; de
+startpagina van **Dienst** wijst daar ook naartoe.
+
+**Een andere dienst kiezen.** Boven een geopende dienst staat **← Alle diensten**. Daar kom je op
+de startpagina, met bovenaan de diensten waar je al aan werkte en daaronder de diensten van je
+kerk op Kerkdienstgemist. Een dienst die je al binnenhaalde staat in die lijst als **Al binnen**,
+met **Openen** in plaats van **Ophalen**. Boven een clip uit een dienst staat **← Terug naar de
+dienst**. De knop met de opties van een dienst heet nu **Opties voor deze dienst**, zodat hij
+niet meer hetzelfde heet als het menu Instellingen in de balk.
+
+**Lettertypen.** Roboto, Open Sans en Barlow Condensed leken te veel op de lettertypen ernaast.
+Ervoor in de plaats: Bitter, een stevige letter met schreef die goed leest over een druk beeld;
+Caveat, handgeschreven; en Courier Prime, een typemachine voor een citaat. Ondertitels en
+eindschermen die een van de oude gebruikten, krijgen vanzelf Inter of Oswald. In de keuzelijst
+staat elk lettertype in zijn eigen letter, onder een kopje dat zegt wat voor letter het is.
+
+**Merk van de kerk.** Diensttijden en namen typ je nu één voor één, met Enter erachter. In de
+oude velden verdwenen een komma en een spatie zodra je ze typte, dus "Dirk de Bree" werd
+"DirkdeBree" en een tweede diensttijd ging alleen met plakken. Voor Kerkdienstgemist plak je het
+adres van de pagina van je kerk; de app haalt het nummer eruit en laat meteen zien welke kerk
+erbij hoort. Op het eindscherm staan de gegevens van de kerk als {naam kerk} en {diensttijden},
+met knoppen om ze in een regel te zetten. Het tabblad heet **Eindscherm**. Wie het venster
+sluit met wijzigingen die nog niet zijn opgeslagen, krijgt eerst de vraag of dat de bedoeling
+is. De keuze tussen meerdere kerken staat er alleen nog als er meer dan één is.
+
 ## 0.17.0 — pilot
 
 **Een omslag bij elke clip.** Elk platform laat één stilstaand beeld zien voordat de video

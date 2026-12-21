@@ -38,10 +38,12 @@ interface Props {
   /** Project to open (for example a clip cut from a full service). */
   projectId: string | null
   onProjectChange: (id: string) => void
+  /** Back to the service a clip was cut from, or to the service page for a first one. */
+  onToService: (serviceId?: string) => void
 }
 
 /** The single-clip editor: upload, transcribe, subtitles, framing, style, preview, render. */
-export default function ClipEditor({ projectId, onProjectChange }: Props) {
+export default function ClipEditor({ projectId, onProjectChange, onToService }: Props) {
   const [project, setProject] = useState<Project | null>(null)
   const [segments, setSegments] = useState<Segment[]>([])
   const [style, setStyle] = useState<Style | null>(null)
@@ -438,12 +440,29 @@ export default function ClipEditor({ projectId, onProjectChange }: Props) {
 
   return (
     <div>
-      {/* With a clip open, its own name stands on the bar below; the explanation is for an empty page. */}
+      {/* With a clip open, its own name stands on the bar below; the explanation is for an
+          empty page, which is also where somebody lands who clicked Clip to see what it is. */}
       {!hasVideo && (
         <header className="page-head">
-          <h1>Losse clip</h1>
-          <p>Kies een fragment, verbeter de ondertitels, bepaal het beeldkader en maak de video. Links zie je steeds hoe het resultaat eruitziet.</p>
+          <h1>Clip</h1>
+          <p>
+            Hier wordt een fragment een video: ondertitels nakijken, beeld en stijl kiezen, en
+            maken. Een fragment dat je in een dienst kiest, komt hier vanzelf terecht.
+          </p>
+          <p className="aside">
+            Nog geen fragment?{' '}
+            <button className="link" onClick={() => onToService()}>Kies eerst een dienst</button>.
+            Heb je zelf al een kort stuk video, sleep het dan hieronder neer.
+          </p>
         </header>
+      )}
+      {/* A clip cut from a service belongs to it; this is the way back to the other moments. */}
+      {hasVideo && project?.origin && (
+        <nav className="crumbs" aria-label="Waar je bent">
+          <button className="link" onClick={() => onToService(project.origin!.serviceId)}>← Terug naar de dienst</button>
+          <span aria-hidden="true">/</span>
+          <span className="here">{project.title}</span>
+        </nav>
       )}
 
       {offline && <div className="offline">Geen verbinding met de app. Staat het zwarte venster nog open? Zodra het weer draait gaat dit vanzelf verder.</div>}
@@ -501,7 +520,7 @@ export default function ClipEditor({ projectId, onProjectChange }: Props) {
               <li><b>Ondertitels</b> worden automatisch uitgeschreven; jij verbetert wat er misging.</li>
               <li><b>Beeldkader</b> bepaalt welk deel van het brede beeld in de staande video komt.</li>
               <li><b>Stijl</b> regelt lettertype, grootte en kleur van de ondertitels.</li>
-              <li><b>Afsluiter</b> plakt het eindscherm van de kerk achter je clip.</li>
+              <li><b>Eindscherm</b> van de kerk komt vanzelf achter je clip.</li>
             </ol>
           </div>
         </div>

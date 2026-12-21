@@ -14,10 +14,11 @@ Upload video → Transcribe Dutch speech → Edit subtitles → Choose subtitle 
 
 Part 1 uses a **static** centre crop. Person tracking and animated camera movement are reserved for Part 2 (see "Part 2 hooks" below).
 
-There are two entry points on the page:
+There are two places in the app bar, **Dienst › Clip**, in the order the work goes through them:
 
-- **Full service**: bring in a complete recording (60–120 minutes) by pasting the link the church already publishes it at or by uploading the file, let the AI suggest clip-worthy moments, review and adjust them, and send the ones you pick into the clip editor. See "Full service clip discovery" below.
-- **Clip**: the single-clip editor described above.
+- **Dienst** (full service): bring in a complete recording (60–120 minutes) by pasting the link the church already publishes it at or by uploading the file, let the AI suggest clip-worthy moments, review and adjust them, and send the ones you pick into the clip editor. See "Full service clip discovery" below.
+- **Clip**: the single-clip editor described above. Clips cut from a service open here, and a
+  short fragment you already have can be dropped in directly.
 
 ## Quick start (no technical knowledge needed)
 
@@ -634,9 +635,12 @@ and the link sit in the window itself and under **Merk instellen → Delen**.
 
 ## Bringing the recording in
 
-One service is open at a time. **Andere dienst kiezen** puts it away and brings the chooser
-back; it is not a delete, so the recording, its text and its clips stay where they are and
-the service reappears under **Eerder mee gewerkt**, which is `GET /services`. Throwing one
+One service is open at a time. **← Alle diensten**, above it, puts it away and brings the
+start page back; it is not a delete, so the recording, its text and its clips stay where they
+are and the service reappears under **Verder met een dienst**, which is `GET /services`. Each
+entry there carries the `link` it was fetched from, so the church's Kerkdienstgemist list
+marks a service that is already in as **Al binnen** with **Openen**, rather than offering to
+fetch it a second time. A clip cut from a service has **← Terug naar de dienst** above it. Throwing one
 away is still **Ruimte vrijmaken**, which knows which recordings are held by clips that have
 not been made yet.
 
@@ -993,13 +997,13 @@ Speech is levelled to -14 LUFS with `loudnorm` before the music is mixed in, and
   }
   ```
 
-- `templates/outro.json` holds the look. **The Afsluiter panel in the Clip tab edits all of it**: background (solid colour, gradient with up to four colours and a direction, or an uploaded image with a darkening slider), font, duration, and the text lines with their size, colour, weight, font, letter spacing and capitals. Placement is direct: drag a line in the preview to move it up or down, drag it to the left or right third to align it there, or use **Zet alles boven / midden / onder** to move the whole block at once. The panel draws the end screen live while you type and rebuilds the video when you press **Opslaan en vernieuwen**. The file is created on the first start from the defaults; `templates/outro.example.json` is the copy in the repository. Every field:
+- `templates/outro.json` holds the look. **The Eindscherm tab under Merk instellen edits all of it**: background (solid colour, gradient with up to four colours and a direction, or an uploaded image with a darkening slider), font, duration, and the text lines with their size, colour, weight, font, letter spacing and capitals. Placement is direct: drag a line in the preview to move it up or down, drag it to the left or right third to align it there, or use **Alles naar boven / midden / onder** to move the whole block at once. The church's details go in as `{naam kerk}`, `{diensttijden}` and `{instagram}`, which the panel writes back as `{churchName}`, `{serviceTimes}` and `{instagram}`; the line being edited has a button for each. The panel draws the end screen live while you type and rebuilds the video when you press **Opslaan**, and asks before it closes on changes that were not saved. The file is created on the first start from the defaults; `templates/outro.example.json` is the copy in the repository. Every field:
 
   | Field | Meaning |
   | --- | --- |
   | `generate` | `false` keeps your own `outro.mp4` and never regenerates it |
   | `duration` | length in seconds (1–30) |
-  | `font` | `Inter`, `Montserrat`, `Poppins` or `Arial`, used by every line without its own `font` |
+  | `font` | any family in `templates/fonts/` (see Fonts below) or `Arial`, used by every line without its own `font` |
   | `fade` | fade in and out, in seconds |
   | `background.type` | `solid`, `gradient` or `image` |
   | `background.color` | the colour for `solid` |
@@ -1023,11 +1027,11 @@ Speech is levelled to -14 LUFS with `loudnorm` before the music is mixed in, and
 
 A line that is too wide is wrapped over two lines automatically, inside a 60 px margin on each side, so long church names and service times stay in frame. Move a line with its `y` when the wrapped text ends up too close to the next one.
 
-The camera move only moves the background: a single still, drawn three times larger, that an FFmpeg crop travels over, which is invisible on a gradient or a photograph. The logo is laid on afterwards and the text drawn last, both where they were placed. Text and logo used to travel with the camera, and the finished end screen then looked zoomed in or out against the preview it was designed in. The preview in **Merk instellen → Afsluiter** plays the same move on its background.
+The camera move only moves the background: a single still, drawn three times larger, that an FFmpeg crop travels over, which is invisible on a gradient or a photograph. The logo is laid on afterwards and the text drawn last, both where they were placed. Text and logo used to travel with the camera, and the finished end screen then looked zoomed in or out against the preview it was designed in. The preview in **Merk instellen → Eindscherm** plays the same move on its background.
 
 A gradient is drawn the way CSS `linear-gradient` draws the preview: between two points just outside the frame, on a line through the middle. FFmpeg's `gradients` source swaps a point outside its picture for a random one, so the gradient is drawn on a canvas that holds both points and cut back to the frame.
 
-The end screen is rebuilt automatically whenever `outro.json` or `church.json` is newer than `outro.mp4`: on start and before every render. In the Clip tab, the **Afsluiter** panel shows the result and has a **Vernieuwen** button, so you can try colours without restarting. `python templates/make_outro.py` does the same from the command line.
+The end screen is rebuilt automatically whenever `outro.json` or `church.json` is newer than `outro.mp4`: on start and before every render. The **Eindscherm** tab shows the made video under its settings, and saving rebuilds it, so you can try colours without restarting. `python templates/make_outro.py` does the same from the command line.
 
 Prefer your own video? Put it in `templates/outro.mp4`. Because its file date is then newer than the config, nothing overwrites it; set `"generate": false` to be certain.
 
@@ -1048,13 +1052,24 @@ by itself whenever the source is newer than the build.
 
 | Family | Character |
 | --- | --- |
-| Inter, Roboto, Open Sans | neutral sans, easy to read at any size |
-| Montserrat, Poppins, Nunito | geometric and friendly |
-| Oswald, Barlow Condensed | condensed, fits more words per line |
+| Inter | neutral sans, easy to read at any size |
+| Montserrat, Poppins, Nunito | geometric and friendly, Nunito with rounded ends |
+| Oswald | condensed, fits more words per line |
 | Bebas Neue, Anton | heavy display, one weight, all caps feel |
 | Lora, Playfair Display | serif, calmer and more formal |
+| Bitter | slab serif, sturdy and very readable over a busy picture |
+| Caveat | handwritten, for a personal line on the end screen |
+| Courier Prime | typewriter, for a quote |
 
-Arial comes from the operating system. The backend scans the folder on request, so **dropping a pair of files named `{Family}-{Weight}.ttf` into `templates/fonts/` adds that font to both the subtitle and end-screen pickers** with no code change. Weights are `Regular`, `Medium`, `SemiBold`, `Bold` and `ExtraBold`; the family name inside the file must be `Family` for Regular and Bold and `Family Weight` for the rest, which is how Google Fonts static instances are built. A family that lacks the chosen weight falls back to its nearest one, so single-weight fonts work everywhere.
+Arial comes from the operating system. Each kind has a heading of its own in the font picker
+(`frontend/src/components/FontPicker.tsx`), which draws every name in its own face; a family
+dropped in that the picker does not know stands under **Overig**. Roboto, Open Sans and Barlow
+Condensed shipped until 0.17 and looked too much like the ones beside them; a style or end
+screen saved with one of them loads with Inter or Oswald instead (`RETIRED_FONTS` in
+`backend/models.py`).
+
+The new families were cut from the variable fonts on Google Fonts at the five weights, named as
+above, and subset to the same characters as the rest. The backend scans the folder on request, so **dropping a pair of files named `{Family}-{Weight}.ttf` into `templates/fonts/` adds that font to both the subtitle and end-screen pickers** with no code change. Weights are `Regular`, `Medium`, `SemiBold`, `Bold` and `ExtraBold`; the family name inside the file must be `Family` for Regular and Bold and `Family Weight` for the rest, which is how Google Fonts static instances are built. A family that lacks the chosen weight falls back to its nearest one, so single-weight fonts work everywhere.
 
 The renderer passes this directory to libass and the browser loads the same files, so the preview matches the output. One difference had to be bridged: a browser asked for 92 px makes the letters 92 px (one em), libass makes the whole line box 92 px, from `usWinAscent` to `usWinDescent`. In Poppins that is 1.76 em, so the same number gave letters little more than half the size. `fonts.line_box()` reads that ratio from each font file. The end screen hands libass the size times the ratio, so its numbers mean what the preview shows; the subtitle preview divides by it, so it shows what libass will draw and the videos stay as they were.
 

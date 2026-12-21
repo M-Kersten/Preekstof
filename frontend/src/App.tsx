@@ -79,6 +79,12 @@ export default function App() {
     switchMode('clip')
   }
 
+  /** To the service page, on the service a clip came from when there is one. */
+  const toService = (serviceId?: string) => {
+    if (serviceId) holdForNow('service', serviceId)
+    switchMode('service')
+  }
+
   if (!setup) return null
   if (!setup.done) {
     return (
@@ -113,21 +119,27 @@ export default function App() {
           </div>
         </div>
 
-        {/* Where you are. One switch between two workspaces, so it cannot read as a menu. */}
+        {/* Where you are. Two places, in the order the work goes through them: a service
+            gives the moments, and a moment becomes a clip. They used to be called Hele dienst
+            and Losse clip, which read as two different ways of doing the same thing, and left
+            a clip cut from a service standing under "losse". */}
         <nav className="pages" aria-label="Waar wil je aan werken">
           <button
             className={mode === 'service' ? 'on' : ''}
             aria-current={mode === 'service' ? 'page' : undefined}
+            title="De opname van de hele dienst: uitschrijven, momenten zoeken en kiezen"
             onClick={() => switchMode('service')}
           >
-            <ServiceIcon /> Hele dienst
+            <ServiceIcon /> Dienst
           </button>
+          <span className="then" aria-hidden="true">›</span>
           <button
             className={mode === 'clip' ? 'on' : ''}
             aria-current={mode === 'clip' ? 'page' : undefined}
+            title="Eén fragment: ondertitels, beeld en stijl, en de video maken"
             onClick={() => switchMode('clip')}
           >
-            <ClipIcon /> Losse clip
+            <ClipIcon /> Clip
           </button>
         </nav>
 
@@ -147,7 +159,9 @@ export default function App() {
       <main className="page">
         <Outdated />
         <Mishap key={mode}>
-          {mode === 'service' ? <ServiceView onOpenClip={openClip} /> : <ClipEditor projectId={projectId} onProjectChange={setProjectId} />}
+          {mode === 'service'
+            ? <ServiceView onOpenClip={openClip} onLooseClip={() => switchMode('clip')} />
+            : <ClipEditor projectId={projectId} onProjectChange={setProjectId} onToService={toService} />}
         </Mishap>
       </main>
       {branding && <BrandPanel tab={brandTab} onClose={() => setBranding(false)} />}

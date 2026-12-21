@@ -1,19 +1,20 @@
 import { Fragment } from 'react'
 import type { Vocabulary } from '../../api'
+import ListInput from '../ListInput'
 
 export type WordGroup = 'preachers' | 'series' | 'songbooks' | 'places' | 'extra'
 
 const GROUPS: { key: WordGroup; id: string; label: string; placeholder: string }[] = [
-  { key: 'preachers', id: 'vpreach', label: 'Voorgangers', placeholder: 'Dirk de Bree, Hanneke Ouwerkerk' },
-  { key: 'series', id: 'vseries', label: 'Series', placeholder: 'Onderweg, Het gaat om liefde' },
-  { key: 'songbooks', id: 'vsongs', label: 'Liedbundels', placeholder: 'Opwekking, Psalmen voor Nu' },
-  { key: 'places', id: 'vplaces', label: 'Locaties', placeholder: 'Wittevrouwen, Wilhelminapark' },
-  { key: 'extra', id: 'vextra', label: 'Overig', placeholder: 'andere woorden die vaak misgaan' },
+  { key: 'preachers', id: 'vpreach', label: 'Voorgangers', placeholder: 'Dirk de Bree' },
+  { key: 'series', id: 'vseries', label: 'Series', placeholder: 'Onderweg' },
+  { key: 'songbooks', id: 'vsongs', label: 'Liedbundels', placeholder: 'Opwekking' },
+  { key: 'places', id: 'vplaces', label: 'Locaties', placeholder: 'Wittevrouwen' },
+  { key: 'extra', id: 'vextra', label: 'Overig', placeholder: 'een woord dat vaak misgaat' },
 ]
 
 interface Props {
   vocabulary: Vocabulary
-  onChange: (group: WordGroup, value: string) => void
+  onChange: (group: WordGroup, words: string[]) => void
   onForget: (heard: string) => void
 }
 
@@ -26,18 +27,18 @@ export default function WordsTab({ vocabulary, onChange, onForget }: Props) {
   return (
     <>
       <p className="tab-intro">
-        Eigennamen die de computer niet kan raden. Ze gaan mee naar het uitschrijven, dus hoe
-        meer hiervan klopt, hoe minder je in de ondertitels hoeft te verbeteren. Scheid ze met
-        komma&rsquo;s.
+        Namen die de computer niet kan raden. Ze gaan mee naar het uitschrijven, dus hoe meer
+        hiervan klopt, hoe minder je in de ondertitels hoeft te verbeteren. Typ een naam en druk
+        op Enter.
       </p>
       <div className="fields wide-labels">
         {GROUPS.map((g) => (
           <Fragment key={g.key}>
             <label htmlFor={g.id}>{g.label}</label>
-            <input
+            <ListInput
               id={g.id}
-              value={vocabulary[g.key].join(', ')}
-              onChange={(e) => onChange(g.key, e.target.value)}
+              values={vocabulary[g.key]}
+              onChange={(words) => onChange(g.key, words)}
               placeholder={g.placeholder}
             />
           </Fragment>

@@ -475,6 +475,8 @@ export interface ServiceSummary {
   preacher: string
   /** Where to get the still that came with the recording, or null when there is none. */
   poster: string | null
+  /** The page it was fetched from; empty for a file that was dragged in. */
+  link?: string
 }
 
 /** One service standing on a church's page there. */

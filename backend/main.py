@@ -1341,6 +1341,8 @@ def list_services(limit: int = 12):
             "moments": len(service.candidates),
             "preacher": service.preacher,
             "poster": poster_link(service),
+            # So the list of the church's services can say which one is already in.
+            "link": service.link,
         })
     found.sort(key=lambda s: s["createdAt"], reverse=True)
     return found[:max(1, min(limit, 50))]

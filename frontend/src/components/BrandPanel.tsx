@@ -1,4 +1,4 @@
-import { useEffect, useState } from 'react'
+import { useEffect, useRef, useState } from 'react'
 import { api, type Brand, type BrandSummary, type ChurchInfo, type LogoFile, type OutroConfig, type ShareSettings } from '../api'
 import { announceBrandChange } from '../church'
 import { useFonts } from '../fonts'
@@ -14,10 +14,10 @@ export type BrandTab = 'church' | 'words' | 'outro' | 'share'
 const NO_SHARE: ShareSettings = { shapes: [], address: 'je', hashtags: [], link: '' }
 
 const TABS: { id: BrandTab; label: string; says: string }[] = [
-  { id: 'church', label: 'Gegevens', says: 'Naam, diensttijden en Instagram van deze kerk' },
-  { id: 'words', label: 'Woorden', says: 'Namen die de computer bij het uitschrijven moet kennen' },
-  { id: 'outro', label: 'Afsluiter', says: 'Het eindscherm dat achter elke video komt' },
-  { id: 'share', label: 'Delen', says: 'Formaten, en de vaste regels onder elke post' },
+  { id: 'church', label: 'Gegevens', says: 'Naam, diensttijden, Instagram en waar de diensten staan' },
+  { id: 'outro', label: 'Eindscherm', says: 'Wat er achter elke video komt' },
+  { id: 'words', label: 'Woorden', says: 'Namen die het uitschrijven moet kennen' },
+  { id: 'share', label: 'Delen', says: 'Formaten en de vaste regels onder elke post' },
 ]
 
 interface Props {
@@ -51,9 +51,24 @@ export default function BrandPanel({ tab: opensOn = 'church', onClose }: Props) 
     loadLogos()
   }, [])
 
+  // Closing used to throw away whatever was not saved yet, without a word: a click beside
+  // the window was enough to lose an end screen that took a quarter of an hour.
+  const unsaved = useRef(false)
+  useEffect(() => {
+    unsaved.current = dirty
+  }, [dirty])
+  const close = () => {
+    if (unsaved.current && !window.confirm('Je wijzigingen zijn nog niet opgeslagen. Toch sluiten?')) return
+    onClose()
+  }
+
   // The panel is long; Escape gets you out of it wherever you have scrolled to.
   useEffect(() => {
-    const key = (e: KeyboardEvent) => e.key === 'Escape' && onClose()
+    const key = (e: KeyboardEvent) => {
+      if (e.key !== 'Escape' || e.defaultPrevented) return
+      if (unsaved.current && !window.confirm('Je wijzigingen zijn nog niet opgeslagen. Toch sluiten?')) return
+      onClose()
+    }
     window.addEventListener('keydown', key)
     return () => window.removeEventListener('keydown', key)
   }, [onClose])
@@ -64,8 +79,7 @@ export default function BrandPanel({ tab: opensOn = 'church', onClose }: Props) 
     setSaved(false)
   }
 
-  const editWords = (group: WordGroup, value: string) => {
-    const words = value.split(',').map((w) => w.trim()).filter(Boolean)
+  const editWords = (group: WordGroup, words: string[]) => {
     setBrand((b) => (b ? { ...b, vocabulary: { ...b.vocabulary, [group]: words } } : b))
     touched()
   }
@@ -120,6 +134,7 @@ export default function BrandPanel({ tab: opensOn = 'church', onClose }: Props) 
   }
 
   const switchBrand = async (id: string) => {
+    if (unsaved.current && !window.confirm('Je wijzigingen zijn nog niet opgeslagen. Toch naar een andere kerk?')) return
     setBusy(true)
     setError(null)
     try {
@@ -136,7 +151,7 @@ export default function BrandPanel({ tab: opensOn = 'church', onClose }: Props) 
   }
 
   const addBrand = async () => {
-    const name = window.prompt('Naam van het nieuwe merk (bijvoorbeeld de naam van de kerk of locatie)')
+    const name = window.prompt('Naam van de andere kerk of locatie. Hij begint als kopie van deze; pas daarna aan wat anders is.')
     if (!name?.trim() || !brand) return
     setBusy(true)
     try {
@@ -152,7 +167,7 @@ export default function BrandPanel({ tab: opensOn = 'church', onClose }: Props) 
 
   const removeBrand = async () => {
     if (!brand || brands.length < 2) return
-    if (!window.confirm(`Merk "${brand.name}" verwijderen?`)) return
+    if (!window.confirm(`"${brand.name}" verwijderen, met het eindscherm en de woorden die erbij horen?`)) return
     setBusy(true)
     try {
       const left = await api.deleteBrand(brand.id)
@@ -189,7 +204,7 @@ export default function BrandPanel({ tab: opensOn = 'church', onClose }: Props) 
       className="sheet"
       role="dialog"
       aria-label="Merk van de kerk"
-      onPointerDown={(e) => e.target === e.currentTarget && onClose()}
+      onPointerDown={(e) => e.target === e.currentTarget && close()}
     >
       <div className="sheet-box wide">
         {/* The chrome stays put and only the body scrolls, so the tabs and the save button
@@ -198,20 +213,29 @@ export default function BrandPanel({ tab: opensOn = 'church', onClose }: Props) 
           <div className="sheet-title">
             <div>
               <h2>Merk van de kerk</h2>
-              {brand && (
+              {/* Most churches have one. The switch only shows once there is something to
+                  switch between; until then it was a dropdown with one name in it, a delete
+                  button that did nothing and a sentence about it, above everything else. */}
+              {brand && brands.length > 1 && (
                 <div className="brand-row">
-                  <select id="brand" aria-label="Merk" value={brand.id} disabled={busy} onChange={(e) => switchBrand(e.target.value)}>
+                  <label htmlFor="brand" className="meta">Je werkt aan</label>
+                  <select id="brand" value={brand.id} disabled={busy} onChange={(e) => switchBrand(e.target.value)}>
                     {brands.map((b) => (
                       <option key={b.id} value={b.id}>{b.name}</option>
                     ))}
                   </select>
-                  <button className="small" onClick={addBrand} disabled={busy}>Nieuw merk</button>
-                  <button className="small" onClick={removeBrand} disabled={busy || brands.length < 2}>Verwijderen</button>
-                  <span className="meta">Werk je voor meerdere kerken of locaties, maak er dan per kerk een aan.</span>
+                  <button className="small" onClick={addBrand} disabled={busy}>+ Kerk of locatie</button>
+                  <button className="small" onClick={removeBrand} disabled={busy}>Deze verwijderen</button>
                 </div>
               )}
+              {brand && brands.length < 2 && (
+                <p className="meta brand-one">
+                  Alles wat je hier instelt geldt voor elke video.{' '}
+                  <button className="link" onClick={addBrand} disabled={busy}>Werk je voor meer kerken of locaties?</button>
+                </p>
+              )}
             </div>
-            <button className="bare" onClick={onClose} aria-label="Sluiten">✕</button>
+            <button className="bare" onClick={close} aria-label="Sluiten">✕</button>
           </div>
           {brand && (
             <div className="brand-tabs" role="tablist" aria-label="Onderdelen van het merk">
@@ -266,14 +290,14 @@ export default function BrandPanel({ tab: opensOn = 'church', onClose }: Props) 
     </>,
     <footer className="sheet-foot">
       <button className="primary" onClick={save} disabled={busy || !dirty}>
-        {busy ? 'Bezig…' : 'Opslaan en vernieuwen'}
+        {busy ? 'Bezig met opslaan…' : 'Opslaan'}
       </button>
       {error ? (
         <span className="wrong">{error}</span>
       ) : dirty ? (
         <span className="meta">Nog niet opgeslagen. Opslaan geldt voor alle tabbladen tegelijk.</span>
       ) : saved ? (
-        <span className="meta">Opgeslagen; de afsluiter is opnieuw gemaakt.</span>
+        <span className="meta">Opgeslagen. Het eindscherm is opnieuw gemaakt.</span>
       ) : (
         <span className="meta">Alles staat zoals het is opgeslagen.</span>
       )}

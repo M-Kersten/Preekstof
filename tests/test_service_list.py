@@ -84,7 +84,16 @@ def test_each_entry_says_what_it_is_worth_opening_for(client):
     assert only == {"id": "service-1", "title": "Kerkdienst", "status": "ready",
                     "createdAt": only["createdAt"], "duration": 5400.0,
                     "hasFootage": True, "clips": 2, "moments": 6,
-                    "preacher": "", "poster": None}
+                    "preacher": "", "poster": None, "link": ""}
+
+
+def test_an_entry_says_where_it_was_fetched_from(client):
+    """The church's list of services marks the one that is already in, rather than offering
+    to fetch the same two gigabytes a second time."""
+    service = a_service("service-1")
+    service.link = "https://kerkdienstgemist.nl/stations/1341/events/recording/99"
+    models.save_service(service)
+    assert client.get("/services").json()[0]["link"] == service.link
 
 
 def test_an_entry_carries_the_preacher_and_the_picture_so_you_recognise_it(client):

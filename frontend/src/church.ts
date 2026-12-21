@@ -19,3 +19,10 @@ export function useChurch(): ChurchInfo | null {
   }, [])
   return church
 }
+
+/**
+ * The station number out of whatever somebody pasted: the number itself, or any address on
+ * their church's page (kerkdienstgemist.nl/stations/1341/events). Finding a number in the
+ * address bar was the step people got stuck on; copying the whole address is not.
+ */
+export const stationNumber = (text: string) => /\/stations\/(\d+)/.exec(text)?.[1] ?? text.trim()

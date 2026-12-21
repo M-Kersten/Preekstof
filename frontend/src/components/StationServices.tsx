@@ -11,6 +11,9 @@ interface Props {
   /** True while something else on the page is already busy. */
   disabled: boolean
   onPick: (url: string) => void
+  /** Services already fetched from here, by their address, to the service they became. */
+  fetched?: Record<string, string>
+  onOpen?: (serviceId: string) => void
 }
 
 /**
@@ -18,7 +21,7 @@ interface Props {
  * click instead of a trip to another site and a copied address. Without a station number
  * this is where you learn what to fill in and where to find it.
  */
-export default function StationServices({ station, disabled, onPick }: Props) {
+export default function StationServices({ station, disabled, onPick, fetched = {}, onOpen }: Props) {
   const [listing, setListing] = useState<Listing | null>(null)
   const [error, setError] = useState<string | null>(null)
   const [busy, setBusy] = useState(Boolean(station))
@@ -114,7 +117,16 @@ export default function StationServices({ station, disabled, onPick }: Props) {
                 <span className="meta">{s.title}</span>
                 {s.preacher && <span className="preacher">{s.preacher}</span>}
               </div>
-              <button className="small" disabled={disabled} onClick={() => onPick(s.url)}>Ophalen</button>
+              {/* Fetching it again would fetch two gigabytes and start the writing out from
+                  scratch, next to the one that already has its moments. */}
+              {fetched[s.url] && onOpen ? (
+                <span className="already">
+                  <span className="meta">Al binnen</span>
+                  <button className="small" disabled={disabled} onClick={() => onOpen(fetched[s.url])}>Openen</button>
+                </span>
+              ) : (
+                <button className="small" disabled={disabled} onClick={() => onPick(s.url)}>Ophalen</button>
+              )}
             </li>
           ))}
         </ul>

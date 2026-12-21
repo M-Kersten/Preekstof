@@ -1,11 +1,13 @@
 import { api, type ChurchInfo, type FontFamily, type FontWeight, type LogoFile, type OutroConfig, type OutroLine, type OutroMotion } from '../../api'
 import { WEIGHT_LABELS, resolveWeight, weightsOf } from '../../fonts'
+import Explain from '../Explain'
+import FontPicker from '../FontPicker'
 import EndScreen from './EndScreen'
 
 const BACKGROUNDS: { value: OutroConfig['background']['type']; label: string }[] = [
   { value: 'gradient', label: 'Kleurverloop' },
   { value: 'solid', label: 'Effen kleur' },
-  { value: 'image', label: 'Afbeelding' },
+  { value: 'image', label: 'Foto' },
 ]
 const ALIGNMENTS: { value: OutroLine['align']; label: string; title: string }[] = [
   { value: 'left', label: '◧', title: 'Links uitlijnen' },
@@ -19,6 +21,18 @@ const MOTIONS: { value: OutroMotion; label: string }[] = [
   { value: 'up', label: 'Rustig omhoog' },
 ]
 const HEIGHT = 1920
+
+/**
+ * What the end screen fills in from the church's details. Stored the way backend/outro.py
+ * reads them; shown in Dutch, because {churchName} in a text box reads as a fault.
+ */
+const FILLS = [
+  { stored: '{churchName}', shown: '{naam kerk}', label: 'Naam kerk' },
+  { stored: '{serviceTimes}', shown: '{diensttijden}', label: 'Diensttijden' },
+  { stored: '{instagram}', shown: '{instagram}', label: 'Instagram' },
+]
+const shown = (text: string) => FILLS.reduce((t, f) => t.split(f.stored).join(f.shown), text)
+const stored = (text: string) => FILLS.reduce((t, f) => t.split(f.shown).join(f.stored), text)
 
 const newLine = (y: number, weight: FontWeight): OutroLine => ({
   text: 'Nieuwe regel', y, align: 'center', size: 48, weight, color: '#FFFFFF', font: '', spacing: 0, uppercase: false, delay: 0,
@@ -38,9 +52,9 @@ interface Props {
 }
 
 /**
- * The end screen behind every video. Four things to set, in the order you would think of
- * them: what it looks like, how it moves, the logo, and the words. The preview on the left
- * stays put while you work down the list.
+ * The end screen behind every video. In the order you would think of it: the background,
+ * the words on it, the logo, and how it moves. The preview on the left stays put while you
+ * work down the list, and a line can be dragged in it to where it should stand.
  */
 export default function OutroTab({
   config, church, families, logos, outroUrl, active, onPickLine, onChange, onLogosChanged, onError,
@@ -49,6 +63,19 @@ export default function OutroTab({
   const setBackground = (patch: Partial<OutroConfig['background']>) => onChange({ background: { ...background, ...patch } })
   const editLine = (index: number, patch: Partial<OutroLine>) =>
     onChange({ lines: config.lines.map((l, i) => (i === index ? { ...l, ...patch } : l)) })
+
+  /** Put a church detail where the cursor stands in this line, and the cursor after it. */
+  const fillIn = (index: number, piece: string) => {
+    const field = document.getElementById(`oline-${index}`) as HTMLInputElement | null
+    const text = shown(config.lines[index].text)
+    const from = field?.selectionStart ?? text.length
+    const to = field?.selectionEnd ?? from
+    editLine(index, { text: stored(text.slice(0, from) + piece + text.slice(to)) })
+    requestAnimationFrame(() => {
+      field?.focus()
+      field?.setSelectionRange(from + piece.length, from + piece.length)
+    })
+  }
 
   /** Move every line together, keeping the spacing between them. */
   const moveBlock = (where: 'top' | 'middle' | 'bottom') => {
@@ -86,13 +113,15 @@ export default function OutroTab({
             with the settings instead of taking up half the column that stays in view. */}
         <div className="stuck">
           <EndScreen config={config} church={church} active={active} onPick={onPickLine} onMove={editLine} />
-          <div className="place-row">
-            <span className="meta">Zet alles</span>
-            <button className="small" onClick={() => moveBlock('top')}>Boven</button>
-            <button className="small" onClick={() => moveBlock('middle')}>Midden</button>
-            <button className="small" onClick={() => moveBlock('bottom')}>Onder</button>
-          </div>
           <p className="hint">Sleep een regel naar de plek waar je hem wilt hebben.</p>
+          <div className="place-row">
+            <span className="meta">Alles naar</span>
+            <span className="seg small-seg">
+              <button onClick={() => moveBlock('top')}>boven</button>
+              <button onClick={() => moveBlock('middle')}>midden</button>
+              <button onClick={() => moveBlock('bottom')}>onder</button>
+            </span>
+          </div>
         </div>
       </div>
 
@@ -100,7 +129,7 @@ export default function OutroTab({
         <section className="group">
           <h3>Achtergrond</h3>
           <div className="fields">
-            <label>Soort</label>
+            <span className="label">Soort</span>
             <div className="seg">
               {BACKGROUNDS.map((b) => (
                 <button key={b.value} className={background.type === b.value ? 'on' : ''} onClick={() => setBackground({ type: b.value })}>
@@ -118,7 +147,7 @@ export default function OutroTab({
 
             {background.type === 'gradient' && (
               <>
-                <label>Kleuren</label>
+                <span className="label">Kleuren</span>
                 <div className="swatches">
                   {background.colors.map((c, i) => (
                     <input
@@ -130,10 +159,10 @@ export default function OutroTab({
                     />
                   ))}
                   {background.colors.length < 4 && (
-                    <button className="small" onClick={() => setBackground({ colors: [...background.colors, '#4B1E78'] })}>+</button>
+                    <button className="small" title="Kleur toevoegen" onClick={() => setBackground({ colors: [...background.colors, '#4B1E78'] })}>+ kleur</button>
                   )}
                   {background.colors.length > 2 && (
-                    <button className="small" onClick={() => setBackground({ colors: background.colors.slice(0, -1) })}>−</button>
+                    <button className="small" title="Laatste kleur weghalen" onClick={() => setBackground({ colors: background.colors.slice(0, -1) })}>− kleur</button>
                   )}
                 </div>
                 <label htmlFor="angle">Richting</label>
@@ -146,11 +175,12 @@ export default function OutroTab({
 
             {background.type === 'image' && (
               <>
-                <label>Afbeelding</label>
-                <div className="inline">
+                <span className="label">Foto</span>
+                <label className="upload-link">
+                  {background.image ? 'Andere foto kiezen' : 'Foto kiezen'}
                   <input type="file" accept="image/*" onChange={(e) => e.target.files?.[0] && uploadBackground(e.target.files[0])} />
-                </div>
-                <label htmlFor="darken">Verdonkeren</label>
+                </label>
+                <label htmlFor="darken">Donkerder</label>
                 <div className="inline">
                   <input id="darken" type="range" min={0} max={0.8} step={0.05} value={background.darken} onChange={(e) => setBackground({ darken: Number(e.target.value) })} />
                   <output>{Math.round(background.darken * 100)}%</output>
@@ -162,30 +192,95 @@ export default function OutroTab({
         </section>
 
         <section className="group">
-          <h3>Beweging en duur</h3>
+          <h3>Teksten</h3>
           <div className="fields">
-            <label htmlFor="dur">Duur</label>
-            <div className="inline">
-              <input id="dur" type="range" min={2} max={12} step={0.5} value={config.duration} onChange={(e) => onChange({ duration: Number(e.target.value) })} />
-              <output>{String(config.duration).replace('.', ',')} s</output>
-            </div>
-
-            <label htmlFor="motion">Camera</label>
-            <select id="motion" value={config.motion} onChange={(e) => onChange({ motion: e.target.value as OutroMotion })}>
-              {MOTIONS.map((m) => (
-                <option key={m.value} value={m.value}>{m.label}</option>
-              ))}
-            </select>
-            <p className="hint span">
-              Een trage beweging van de achtergrond houdt het eindscherm levend. Tekst en logo blijven staan waar je
-              ze zet, in de video net zo als hier.
-            </p>
+            <label htmlFor="ofont">Lettertype</label>
+            <FontPicker
+              id="ofont"
+              families={families}
+              value={config.font}
+              onChange={(font) =>
+                onChange({ font, lines: config.lines.map((l) => ({ ...l, weight: l.font ? l.weight : resolveWeight(families, font, l.weight) })) })}
+            />
+            <p className="hint span">Voor elke regel, tenzij je een regel hieronder een eigen lettertype geeft.</p>
           </div>
+          <div className="lines-edit">
+            {config.lines.map((line, i) => {
+              const weights = weightsOf(families, line.font || config.font)
+              return (
+                <div key={i} className={`line-edit ${active === i ? 'on' : ''}`} onFocusCapture={() => onPickLine(i)}>
+                  <div className="top">
+                    <input
+                      id={`oline-${i}`}
+                      aria-label={`Regel ${i + 1}`}
+                      value={shown(line.text)}
+                      onChange={(e) => editLine(i, { text: stored(e.target.value) })}
+                      placeholder="Tekst van deze regel"
+                    />
+                    <button className="bare small" onClick={() => onChange({ lines: config.lines.filter((_, n) => n !== i) })} title="Regel weghalen" aria-label="Regel weghalen">✕</button>
+                  </div>
+                  {active === i && (
+                    <div className="fill-in">
+                      <span className="meta">Vul in uit de gegevens:</span>
+                      {FILLS.map((f) => (
+                        <button key={f.stored} className="small" onClick={() => fillIn(i, f.shown)}>{f.label}</button>
+                      ))}
+                    </div>
+                  )}
+                  <div className="bits">
+                    <span className="seg small-seg" role="group" aria-label="Uitlijning">
+                      {ALIGNMENTS.map((a) => (
+                        <button key={a.value} className={line.align === a.value ? 'on' : ''} title={a.title} aria-label={a.title} onClick={() => editLine(i, { align: a.value })}>
+                          {a.label}
+                        </button>
+                      ))}
+                    </span>
+                    <label>Grootte <input type="number" min={16} max={160} step={2} value={line.size} onChange={(e) => editLine(i, { size: Number(e.target.value) })} /></label>
+                    <label>Kleur <input type="color" value={line.color} onChange={(e) => editLine(i, { color: e.target.value.toUpperCase() })} /></label>
+                    <label>
+                      Dikte
+                      <select value={line.weight} disabled={weights.length < 2} onChange={(e) => editLine(i, { weight: e.target.value as FontWeight })}>
+                        {weights.map((w) => (
+                          <option key={w} value={w}>{WEIGHT_LABELS[w]}</option>
+                        ))}
+                      </select>
+                    </label>
+                    <label><input type="checkbox" checked={line.uppercase} onChange={(e) => editLine(i, { uppercase: e.target.checked })} /> Hoofdletters</label>
+                  </div>
+                  <div className="bits">
+                    <span className="font-bit">
+                      <FontPicker
+                        families={families}
+                        label={`Lettertype van regel ${i + 1}`}
+                        value={line.font}
+                        inherit={{ label: 'Zelfde als de rest', font: config.font }}
+                        onChange={(font) => editLine(i, { font, weight: resolveWeight(families, font || config.font, line.weight) })}
+                      />
+                    </span>
+                    <label title="Ruimte tussen de letters">Letterafstand <input type="number" min={0} max={30} step={1} value={line.spacing} onChange={(e) => editLine(i, { spacing: Number(e.target.value) })} /></label>
+                    <label title="Of sleep de regel in het voorbeeld">Hoogte <input type="number" min={40} max={1880} step={10} value={line.y} onChange={(e) => editLine(i, { y: Number(e.target.value) })} /></label>
+                  </div>
+                </div>
+              )
+            })}
+          </div>
+          <p style={{ marginTop: '0.6rem' }}>
+            <button
+              className="small"
+              onClick={() => {
+                const last = config.lines[config.lines.length - 1]
+                onChange({ lines: [...config.lines, newLine(Math.min(1840, (last?.y ?? 900) + 140), resolveWeight(families, config.font, 'bold'))] })
+                onPickLine(config.lines.length)
+              }}
+            >
+              + Regel toevoegen
+            </button>
+          </p>
         </section>
 
         <section className="group">
           <h3>Logo</h3>
-          <p className="hint">Komt op met de tekst en verdwijnt er weer mee.</p>
+          <p className="hint">Een png zonder achtergrond staat het mooist. Het komt op met de tekst en verdwijnt er weer mee.</p>
           <div className="logos">
             <button type="button" className={`plain ${config.logo.file ? '' : 'on'}`} onClick={() => onChange({ logo: { ...config.logo, file: '' } })}>geen</button>
             {logos.map((f) => (
@@ -200,7 +295,7 @@ export default function OutroTab({
               </button>
             ))}
             <label className="upload-link">
-              Logo toevoegen
+              + Logo toevoegen
               <input
                 type="file"
                 accept="image/png,image/jpeg,image/webp,.png,.jpg,.jpeg,.webp"
@@ -210,96 +305,37 @@ export default function OutroTab({
           </div>
           {config.logo.file && (
             <div className="fields">
-              <label htmlFor="logow">Breedte</label>
+              <label htmlFor="logow">Grootte</label>
               <div className="inline">
                 <input id="logow" type="range" min={120} max={900} step={20} value={config.logo.width} onChange={(e) => onChange({ logo: { ...config.logo, width: Number(e.target.value) } })} />
-                <output>{config.logo.width}</output>
               </div>
-              <label htmlFor="logoy">Hoogte</label>
+              <label htmlFor="logoy">Plek</label>
               <div className="inline">
+                <span className="meta">boven</span>
                 <input id="logoy" type="range" min={80} max={1840} step={20} value={config.logo.y} onChange={(e) => onChange({ logo: { ...config.logo, y: Number(e.target.value) } })} />
-                <output>{config.logo.y}</output>
+                <span className="meta">onder</span>
               </div>
             </div>
           )}
         </section>
 
         <section className="group">
-          <h3>Teksten</h3>
+          <h3>Beweging en duur</h3>
           <div className="fields">
-            <label htmlFor="ofont">Lettertype</label>
-            <select
-              id="ofont"
-              value={config.font}
-              onChange={(e) => {
-                const font = e.target.value
-                onChange({ font, lines: config.lines.map((l) => ({ ...l, weight: l.font ? l.weight : resolveWeight(families, font, l.weight) })) })
-              }}
-            >
-              {families.map((f) => (
-                <option key={f.name} value={f.name}>{f.name}</option>
+            <label htmlFor="dur">Duur</label>
+            <div className="inline">
+              <input id="dur" type="range" min={2} max={12} step={0.5} value={config.duration} onChange={(e) => onChange({ duration: Number(e.target.value) })} />
+              <output>{String(config.duration).replace('.', ',')} s</output>
+            </div>
+
+            <label htmlFor="motion">Achtergrond</label>
+            <select id="motion" value={config.motion} onChange={(e) => onChange({ motion: e.target.value as OutroMotion })}>
+              {MOTIONS.map((m) => (
+                <option key={m.value} value={m.value}>{m.label}</option>
               ))}
             </select>
-            <p className="hint span">
-              Geldt voor alle regels die geen eigen lettertype hebben. Met {'{churchName}'},{' '}
-              {'{serviceTimes}'} en {'{instagram}'} vul je de gegevens van de kerk automatisch in.
-            </p>
+            <p className="hint span">Een trage beweging houdt het eindscherm levend. Tekst en logo blijven staan.</p>
           </div>
-          <div className="lines-edit">
-            {config.lines.map((line, i) => {
-              const weights = weightsOf(families, line.font || config.font)
-              return (
-                <div key={i} className={`line-edit ${active === i ? 'on' : ''}`} onFocusCapture={() => onPickLine(i)}>
-                  <div className="top">
-                    <input value={line.text} onChange={(e) => editLine(i, { text: e.target.value })} placeholder="Tekst van deze regel" />
-                    <button className="bare small" onClick={() => onChange({ lines: config.lines.filter((_, n) => n !== i) })} title="Regel verwijderen">✕</button>
-                  </div>
-                  <div className="bits">
-                    <span className="seg small-seg">
-                      {ALIGNMENTS.map((a) => (
-                        <button key={a.value} className={line.align === a.value ? 'on' : ''} title={a.title} onClick={() => editLine(i, { align: a.value })}>
-                          {a.label}
-                        </button>
-                      ))}
-                    </span>
-                    <label>Hoogte <input type="number" min={40} max={1880} step={10} value={line.y} onChange={(e) => editLine(i, { y: Number(e.target.value) })} /></label>
-                    <label>Grootte <input type="number" min={16} max={160} step={2} value={line.size} onChange={(e) => editLine(i, { size: Number(e.target.value) })} /></label>
-                    <label>Kleur <input type="color" value={line.color} onChange={(e) => editLine(i, { color: e.target.value.toUpperCase() })} /></label>
-                    <label>
-                      Dikte
-                      <select value={line.weight} disabled={weights.length < 2} onChange={(e) => editLine(i, { weight: e.target.value as FontWeight })}>
-                        {weights.map((w) => (
-                          <option key={w} value={w}>{WEIGHT_LABELS[w]}</option>
-                        ))}
-                      </select>
-                    </label>
-                    <label>
-                      Lettertype
-                      <select value={line.font} onChange={(e) => editLine(i, { font: e.target.value, weight: resolveWeight(families, e.target.value || config.font, line.weight) })}>
-                        <option value="">Zelfde als scherm</option>
-                        {families.map((f) => (
-                          <option key={f.name} value={f.name}>{f.name}</option>
-                        ))}
-                      </select>
-                    </label>
-                    <label>Letterafstand <input type="number" min={0} max={30} step={1} value={line.spacing} onChange={(e) => editLine(i, { spacing: Number(e.target.value) })} /></label>
-                    <label><input type="checkbox" checked={line.uppercase} onChange={(e) => editLine(i, { uppercase: e.target.checked })} /> Hoofdletters</label>
-                  </div>
-                </div>
-              )
-            })}
-          </div>
-          <p style={{ marginTop: '0.6rem' }}>
-            <button
-              className="small"
-              onClick={() => {
-                const last = config.lines[config.lines.length - 1]
-                onChange({ lines: [...config.lines, newLine(Math.min(1840, (last?.y ?? 900) + 140), resolveWeight(families, config.font, 'bold'))] })
-              }}
-            >
-              Regel toevoegen
-            </button>
-          </p>
         </section>
 
         <section className="group">
@@ -308,11 +344,13 @@ export default function OutroTab({
             <video src={outroUrl} muted playsInline controls preload="auto"
                    onLoadedMetadata={(e) => (e.currentTarget.currentTime = e.currentTarget.duration / 2)} />
             <div>
-              <p className="hint">Deze wordt opnieuw gemaakt zodra je opslaat, en komt achter elke clip die je daarna maakt.</p>
-              <p className="hint">
-                Liever je eigen filmpje? Zet het als outro.mp4 in de map templates en zet generate
-                op false in templates/outro.json.
-              </p>
+              <p className="hint">Wordt opnieuw gemaakt zodra je opslaat, en komt achter elke clip die je daarna maakt.</p>
+              <div className="hint own-film">
+                <Explain label="Eigen filmpje gebruiken?">
+                  Zet het als outro.mp4 in de map templates en zet generate op false in
+                  templates/outro.json. Wie de app beheert weet waar die map staat.
+                </Explain>
+              </div>
             </div>
           </div>
         </section>

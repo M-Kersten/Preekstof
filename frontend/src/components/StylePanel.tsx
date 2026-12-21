@@ -2,6 +2,7 @@ import { useEffect, useState } from 'react'
 import type { Style, SubtitleAnimation } from '../api'
 import { WEIGHT_LABELS, asLibass, resolveWeight, useFonts, weightsOf } from '../fonts'
 import { cssWeight } from '../subtitleLayout'
+import FontPicker from './FontPicker'
 import HouseStyle from './HouseStyle'
 import Section from './Section'
 
@@ -65,11 +66,7 @@ export default function StylePanel({ style, onChange, own, onOwn }: Props) {
       </div>
       <div className="fields">
         <label htmlFor="font">Lettertype</label>
-        <select id="font" value={style.font} onChange={(e) => pickFont(e.target.value)}>
-          {families.map((f) => (
-            <option key={f.name} value={f.name}>{f.name}</option>
-          ))}
-        </select>
+        <FontPicker id="font" families={families} value={style.font} onChange={pickFont} />
 
         <label htmlFor="weight">Dikte</label>
         <select id="weight" value={style.fontWeight} disabled={weights.length < 2} onChange={(e) => set('fontWeight', e.target.value as Style['fontWeight'])}>

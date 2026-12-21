@@ -822,6 +822,7 @@ export default function ServiceView({ onOpenClip, onLooseClip }: Props) {
                 intro="Open een clip om de ondertitels na te kijken, het beeld te kiezen en de video te maken."
               >
                 <MadeClips
+                  source={hasVideo ? serviceApi.sourceUrl(service.id) : null}
                   clips={service.clips}
                   candidates={service.candidates}
                   disabled={service.status === 'processing'}

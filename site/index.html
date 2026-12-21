@@ -30,8 +30,19 @@
           <a class="button" id="download-main" href="#downloaden">Download Preekstof</a>
           <p class="after">Gratis, voor Windows en de Mac. <a href="#downloaden">Andere computer?</a></p>
         </div>
-        <div class="phone">
-          <img src="beeld/clip.webp" width="540" height="960" alt="Een clip van Preekstof: de predikant staand in beeld, met de ondertitel ‘En ik zei tegen haar: je mag rusten. Rust is geen zwakte, rust is vertrouwen.’">
+        <div class="phone" role="region" aria-label="Voorbeeld: clips van Preekstof zoals ze op een telefoon langskomen, met ondertitels die meelopen met de preek">
+          <div class="screen">
+            <div class="feed" id="feed" aria-hidden="true">
+            <!-- clips -->
+            <video class="clip" muted playsinline src="beeld/feed-1.mp4" preload="auto" poster="beeld/feed-1.webp" width="432" height="768"></video>
+            <video class="clip" muted playsinline data-src="beeld/feed-2.mp4" preload="none" poster="beeld/feed-2.webp" width="432" height="768"></video>
+            <video class="clip" muted playsinline data-src="beeld/feed-3.mp4" preload="none" poster="beeld/feed-3.webp" width="432" height="768"></video>
+            <!-- /clips -->
+            </div>
+            <div class="account" aria-hidden="true"><img src="icon.svg" alt="" width="22" height="22">jullie kerk</div>
+            <span class="touch" aria-hidden="true"></span>
+            <button type="button" class="feed-pause" id="feed-pause" aria-label="Clips pauzeren" hidden></button>
+          </div>
         </div>
       </div>
     </div>

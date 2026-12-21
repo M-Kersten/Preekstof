@@ -42,10 +42,13 @@ jobs:
           cp site/index.html site/installeren.html site/site.css site/site.js _site/
           # The still in front of the film, so the page shows it without asking YouTube.
           cp site/video-poster.jpg _site/
-          # The app itself, for the start page: a clip, and the three steps of making one.
-          for picture in clip preek momenten omslag; do
+          # The app itself, for the start page: the three steps of making a clip.
+          for picture in preek momenten omslag; do
             cp "site/beeld/$picture.webp" _site/beeld/
           done
+          # The clips the phone at the top swipes through, and a still of each
+          # (made by tools/site_clips.py).
+          cp site/beeld/feed-*.mp4 site/beeld/feed-*.webp _site/beeld/
           cp frontend/public/icon.svg _site/
           for weight in Regular SemiBold ExtraBold; do
             cp "templates/fonts/Poppins-$weight.ttf" _site/fonts/

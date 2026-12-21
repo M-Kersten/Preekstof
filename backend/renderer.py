@@ -371,20 +371,32 @@ def build_command(
     else:
         filters.append(f"anullsrc=r=48000:cl=stereo,atrim=duration={source_info.duration + hook_length:.3f}[a0]")
 
-    total = source_info.duration + hook_length
+    clip_length = source_info.duration + hook_length
+    total = clip_length
     if outro is not None and outro_info is not None:
         inputs.append(outro)
         idx = len(inputs) - 1
+        blend, end = ending(clip_length, outro_info.duration)
+        total = clip_length + outro_info.duration - blend
         filters.append(
             f"[{idx}:v]scale={w}:{h}:force_original_aspect_ratio=decrease,"
-            f"pad={w}:{h}:(ow-iw)/2:(oh-ih)/2:color=black,fps={fps},setsar=1,format=yuv420p[v1]"
+            f"pad={w}:{h}:(ow-iw)/2:(oh-ih)/2:color=black,fps={fps},setsar=1,format=yuv420p,settb=AVTB[v1]"
         )
         filters.append(_audio_filter(idx, outro_info, audio_norm, inputs, filters, "a1"))
-        filters.append(f"[v0][a0][v1][a1]concat=n=2:v=1:a=1[v][{speech}]")
-        total += outro_info.duration
+        # Both made exactly as long as the clip is, so the end screen starts melting in where
+        # it is meant to, whatever the recording's own streams say about their length.
+        filters.append(f"[v0]tpad=stop_mode=clone:stop_duration={blend + 1:.3f},trim=duration={clip_length:.3f},"
+                       f"setpts=PTS-STARTPTS,fps={fps},settb=AVTB[v0x]")
+        filters.append(f"[a0]apad,atrim=duration={clip_length:.3f},asetpts=N/SR/TB[a0x]")
+        darken = f",fade=t=out:st={total - end:.3f}:d={end:.3f}" if end else ""
+        quieten = f",afade=t=out:st={total - end:.3f}:d={end:.3f}" if end else ""
+        filters.append(f"[v0x][v1]xfade=transition=fade:duration={blend:.3f}:"
+                       f"offset={clip_length - blend:.3f}{darken}[v]")
+        filters.append(f"[a0x][a1]acrossfade=d={blend:.3f}:c1=qsin:c2=qsin{quieten}[{speech}]")
     else:
         filters.append("[v0]null[v]")
-        filters.append(f"[a0]anull[{speech}]")
+        tail = min(TAIL, clip_length / 4)
+        filters.append(f"[a0]afade=t=out:st={clip_length - tail:.3f}:d={tail:.3f}[{speech}]")
 
     if music_path is not None and music is not None:
         index = len(inputs)  # the music is the last input
@@ -435,6 +447,28 @@ SOUND_OUT = 0.12  # the voice is faded, not cut, so the jump does not click
 SOUND_IN = 0.04
 
 
+# The end of the clip. A cut straight from the speaker to the end screen, with the voice
+# stopping in the middle of the room's echo, was the one hard moment left in a clip; and the
+# end screen just stopped, on a still background, with the music falling away in the last
+# half second. So the clip melts into the end screen, the voice dies away with it, and the
+# whole picture goes to black at the end together with the sound.
+DISSOLVE = 0.4  # seconds the speaker and the end screen are seen through each other
+END_FADE = 1.0  # seconds the end screen takes to go to black
+TAIL = 0.12  # without an end screen the voice is still faded, so it does not stop with a click
+MUSIC_CURVE = "qua"  # the music's fade-out: as loud a step down every moment, not a cliff at the end
+
+
+def ending(clip_length: float, outro_length: float) -> tuple[float, float]:
+    """How long the dissolve into the end screen and the fade to black at its end last.
+
+    Both shrink on an end screen too short to hold them, so neither eats the other: the
+    end screen is seen whole at least for a moment between the two.
+    """
+    blend = max(0.04, min(DISSOLVE, clip_length / 2, outro_length / 3))  # a frame at least
+    end = max(0.0, min(END_FADE, (outro_length - blend) / 2))
+    return round(blend, 3), (round(end, 3) if end >= 0.1 else 0.0)
+
+
 def watermark_file(watermark: Watermark | None) -> Path | None:
     """The logo to put in the corner, when one is chosen and still on disk."""
     if watermark is None or not watermark.file:
@@ -464,11 +498,16 @@ def music_file(music: MusicSettings | None) -> Path | None:
 
 
 def music_filter(music: MusicSettings, total: float, index: int) -> str:
-    """Cut the (looping) music to length, fade it in and out, and set its level."""
+    """Cut the (looping) music to length, fade it in and out, and set its level.
+
+    The fade-out falls along a curve (MUSIC_CURVE). Straight down in loudness sounds right;
+    straight down in level, what a plain fade does, keeps the music nearly as loud until the
+    last moment and then drops it all at once.
+    """
     fade_out = min(music.fadeOut, max(0.5, total / 3))
     start_out = max(0.0, total - fade_out)
     return (f"[{index}:a]atrim=0:{total:.3f},asetpts=N/SR/TB,volume={music.volume:.3f},"
-            f"afade=t=in:st=0:d=1.2,afade=t=out:st={start_out:.3f}:d={fade_out:.3f},"
+            f"afade=t=in:st=0:d=1.2,afade=t=out:st={start_out:.3f}:d={fade_out:.3f}:curve={MUSIC_CURVE},"
             f"aresample=48000,aformat=sample_fmts=fltp:channel_layouts=stereo[mus]")
 
 

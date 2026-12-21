@@ -613,17 +613,25 @@ Not built: a title over the picture, and telling open eyes from shut ones.
 
 **What to write under it.** The first time a clip is made, the model writes three texts from what is
 said in it (`backend/posts.py`): a short one for Instagram, one with a bit more context for Facebook,
-and a sentence or two to forward on WhatsApp. It writes the body and nothing else. The app then adds
+and a sentence or two to forward on WhatsApp. Next to them it writes a title for YouTube, one short
+sentence, and one word to head the post with. Instagram and Facebook open with that word in capitals
+and a raised dot, the way churches head their other posts: `GENADE · Wat je niet kunt verdienen ...`.
+A church that does not head its posts turns that off with **Kop** under **Vaste regels bij elke post**.
+The YouTube tab has the title in a field of its own, with its own copy button, and the Instagram text
+as the description. It writes the body, the title and the word, and nothing else. The app then adds
 the lines that have to be exactly right, from settings the church makes once:
 
 - the link to the whole service: the one the church typed, otherwise the page the recording came
-  from, otherwise the church's page on Kerkdienstgemist. Facebook and WhatsApp get the link itself,
-  Instagram gets "de link staat in onze bio";
-- the church's own hashtags, and on Instagram two to four that belong to the clip;
+  from, otherwise the church's page on Kerkdienstgemist. Facebook, YouTube and WhatsApp get the
+  link itself, Instagram gets "de link staat in onze bio";
+- the church's own hashtags, and on Instagram two to four that belong to the clip. YouTube gets
+  three, the number it shows above the title;
 - the Bible passage, when the clip names one.
 
 What the model writes is checked where it can be. A quote has to stand in the clip word for word,
-or that text is replaced by a plain one built from the title. A Bible passage has to be named in the
+or that text is replaced by a plain one built from the title; a title with such a quote gives way to
+the clip's own title. A title is cut back to YouTube's hundred characters, a heading of more than two
+words is dropped. A Bible passage has to be named in the
 clip or in what the church said about the service; a chapter or verse that was not said, as a
 number or as a word, is left off. Hashtags and links in the body are taken out again. Anything
 somebody edits by hand is kept, and wins over the settings until **Opnieuw schrijven**.
@@ -975,7 +983,9 @@ When such a track is chosen, the music panel says so and shows the line, and `po
 
 - **Volume** sets the level of the bed.
 - **Onder de stem** turns on side-chain ducking: the music drops automatically while someone is speaking and comes back in the pauses. This is what makes a bed sound deliberate rather than loud.
-- **Uitfaden** fades the music out at the end. The music runs under the end screen as well.
+- **Uitfaden** fades the music out at the end. The music runs under the end screen as well. The fade
+  follows a curve (`renderer.MUSIC_CURVE`) that takes the music down by the same step in loudness every
+  moment; a straight fade keeps it nearly as loud until the last half second and then drops it.
 
 Speech is levelled to -14 LUFS with `loudnorm` before the music is mixed in, and the mix passes through a limiter, so clips from different services sound equally loud on Instagram and YouTube. You hear the music in the rendered video, not in the preview.
 
@@ -1092,7 +1102,7 @@ GET  /projects/{id}/cover/look      a small still of any moment (?at=12.4), not 
 GET  /projects/{id}/cover/file      the cover itself (?shape=4x5)
 GET  /projects/{id}/post            the texts for under the post, and whether they are being written
 POST /projects/{id}/post            write them again (drops what was changed by hand)
-PUT  /projects/{id}/post            keep a text somebody changed {platform, text}
+PUT  /projects/{id}/post            keep a text or the title somebody changed {platform, text}; platform "title" is the YouTube title
 GET  /share                         how this church posts: shapes, je or u, hashtags, link
 PUT  /share                         save that on the active brand
 GET  /projects/{id}/source          the footage behind the clip; for a clip cut from a service
@@ -1227,10 +1237,20 @@ projects/project-3d25a7a1/
 
 ```text
 [hook: the same source, a few seconds later in → crop → hook.ass → fade to white] → concat
-source.mp4 → static 9:16 crop → fps 30 → burn subtitles.ass (libass) → concat outro
-speech → loudnorm -14 LUFS → (optional) mix with ducked music → limiter
+source.mp4 → static 9:16 crop → fps 30 → burn subtitles.ass (libass) → dissolve into outro → fade to black
+speech → loudnorm -14 LUFS → crossfade into the outro's sound → (optional) mix with ducked music → limiter
 → libx264 crf 20 + AAC 160k → final.mp4
 ```
+
+The end of a clip (`renderer.ending`): the speaker melts into the end screen over 0.4 seconds
+(`xfade`), and the voice dies away with it (`acrossfade`), so the room's echo is not cut off
+mid-ring. The dissolve overlaps, so a clip with an end screen is 0.4 seconds shorter than the two
+added up. The last second of the end screen goes to black, picture and sound together, and the
+music lands on silence at the same moment. On an end screen too short for both, both shrink. A clip
+without an end screen keeps its picture to the last frame; only the voice gets a fade of a tenth of
+a second, so it does not stop with a click. The clip is padded and trimmed to its exact length
+first, so the dissolve starts where it should whatever the recording's own streams say. The preview
+in the browser still switches to the end screen without a dissolve.
 
 The crop window `{x, y, zoom}` on the project decides the framing: `x`/`y` are the frame centre as fractions of the scaled source, `zoom` is relative to the scale that exactly fills the frame (1 fills, smaller letterboxes, larger crops in). The renderer scales the source, crops the part inside the frame and pads whatever is left. Defaults: landscape sources fill the frame centred, portrait sources keep the whole picture. The outro is always scaled to fit. Output is `yuv420p`, High profile, `+faststart`, which uploads directly to Instagram and YouTube.
 

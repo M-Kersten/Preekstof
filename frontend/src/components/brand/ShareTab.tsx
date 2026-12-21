@@ -52,6 +52,15 @@ export default function ShareTab({ share, onChange }: Props) {
             ))}
           </div>
 
+          <span className="label">Kop</span>
+          <label className="check">
+            <input type="checkbox" checked={share.heading} onChange={(e) => onChange({ heading: e.target.checked })} />
+            <span>Begin met één woord in hoofdletters, zoals <strong>GENADE · </strong></span>
+          </label>
+          <p className="hint span">
+            Op Instagram en Facebook. Het woord kiest Claude bij elke clip. YouTube krijgt een titel van zichzelf.
+          </p>
+
           <label htmlFor="share-tags">Vaste hashtags</label>
           <input
             id="share-tags"
@@ -60,7 +69,8 @@ export default function ShareTab({ share, onChange }: Props) {
             onChange={(e) => onChange({ hashtags: e.target.value.split(/[\s,]+/) })}
           />
           <p className="hint span">
-            Komen onder elke post op Instagram, samen met een paar die bij de clip zelf horen. Op Facebook alleen deze.
+            Komen onder elke post op Instagram, samen met een paar die bij de clip zelf horen. Op Facebook alleen deze,
+            op YouTube de eerste drie.
           </p>
 
           <label htmlFor="share-link">Link naar de diensten</label>

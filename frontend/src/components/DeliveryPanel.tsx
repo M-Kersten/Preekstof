@@ -30,8 +30,11 @@ interface Props {
 const PLATFORMS: { id: Platform; label: string }[] = [
   { id: 'instagram', label: 'Instagram' },
   { id: 'facebook', label: 'Facebook' },
+  { id: 'youtube', label: 'YouTube' },
   { id: 'whatsapp', label: 'WhatsApp' },
 ]
+/** YouTube refuses a longer title. */
+const TITLE_MOST = 100
 const PLATFORM_KEY = 'platform'
 
 const isPlatform = (value: string | null): value is Platform => PLATFORMS.some((p) => p.id === value)
@@ -92,7 +95,7 @@ function ShapeFrame({ project, shape }: { project: Project; shape: ShapeState })
 }
 
 /** Put text on the clipboard; the old way for a browser that will not allow the new one. */
-async function copyText(text: string, fallback: HTMLTextAreaElement | null): Promise<boolean> {
+async function copyText(text: string, fallback: HTMLTextAreaElement | HTMLInputElement | null): Promise<boolean> {
   try {
     await navigator.clipboard.writeText(text)
     return true
@@ -127,12 +130,14 @@ export default function DeliveryPanel({ project, renderStatus, version, onMake, 
     return isPlatform(kept) ? kept : 'instagram'
   })
   const [texts, setTexts] = useState<Record<Platform, string> | null>(null)
-  const [copied, setCopied] = useState<Platform | null>(null)
+  const [title, setTitle] = useState<string | null>(null)
+  const [copied, setCopied] = useState<Platform | 'title' | null>(null)
   const [error, setError] = useState<string | null>(null)
   const [hashtags, setHashtags] = useState('')
   const [link, setLink] = useState('')
-  const typed = useRef<Partial<Record<Platform, boolean>>>({})
+  const typed = useRef<Partial<Record<Platform | 'title', boolean>>>({})
   const area = useRef<HTMLTextAreaElement>(null)
+  const titleField = useRef<HTMLInputElement>(null)
   const askedToWrite = useRef(false)
   const rendering = renderStatus.status === 'running'
 
@@ -155,6 +160,8 @@ export default function DeliveryPanel({ project, renderStatus, version, onMake, 
     setPost(state)
     const fresh = state.post?.texts
     if (!fresh) return
+    const freshTitle = state.post?.title ?? ''
+    setTitle((before) => (before !== null && typed.current.title ? before : freshTitle))
     setTexts((before) => {
       if (!before) return fresh
       const next = { ...fresh }
@@ -216,22 +223,26 @@ export default function DeliveryPanel({ project, renderStatus, version, onMake, 
 
   // What somebody types is kept, a moment after they stop, and at the latest when the window
   // closes: "Klaar" straight after the last word must not lose it.
-  const keep = useCallback((current: Record<Platform, string>) => {
+  const keep = useCallback((current: Record<Platform, string>, currentTitle: string | null) => {
     for (const p of PLATFORMS) {
       if (!typed.current[p.id]) continue
       typed.current[p.id] = false
       api.editPost(project.id, p.id, current[p.id]).then(adoptPost).catch(fail)
     }
+    if (typed.current.title && currentTitle !== null) {
+      typed.current.title = false
+      api.editPost(project.id, 'title', currentTitle).then(adoptPost).catch(fail)
+    }
   }, [project.id, adoptPost])
-  const latest = useRef(texts)
-  latest.current = texts
+  const latest = useRef({ texts, title })
+  latest.current = { texts, title }
   useEffect(() => {
     if (!texts) return
-    const handle = setTimeout(() => keep(texts), 700)
+    const handle = setTimeout(() => keep(texts, title), 700)
     return () => clearTimeout(handle)
-  }, [texts, keep])
+  }, [texts, title, keep])
   useEffect(() => () => {
-    if (latest.current) keep(latest.current)
+    if (latest.current.texts) keep(latest.current.texts, latest.current.title)
   }, [keep])
 
   useEffect(() => {
@@ -279,11 +290,19 @@ export default function DeliveryPanel({ project, renderStatus, version, onMake, 
     void saveShare({ shapes })
   }
 
+  const heading = (on: boolean) => {
+    if (!delivery) return
+    // As with the shapes: the tick moves at once, and goes back if saving fails.
+    setDelivery({ ...delivery, share: { ...delivery.share, heading: on } })
+    void saveShare({ heading: on })
+  }
+
   const rewrite = async () => {
     if (post?.post?.own.length && !window.confirm('Wat je zelf in de teksten veranderd hebt, gaat dan verloren. Doorgaan?')) return
     setError(null)
     typed.current = {}
     setTexts(null)
+    setTitle(null)
     try {
       adoptPost(await api.rewritePost(project.id))
     } catch (e) {
@@ -298,6 +317,7 @@ export default function DeliveryPanel({ project, renderStatus, version, onMake, 
     if (!saved) return
     typed.current = {}
     setTexts(null)
+    setTitle(null)
     try {
       adoptPost(await api.rewritePost(project.id))
     } catch (e) {
@@ -305,12 +325,17 @@ export default function DeliveryPanel({ project, renderStatus, version, onMake, 
     }
   }
 
+  const flash = (what: Platform | 'title') => {
+    setCopied(what)
+    setTimeout(() => setCopied((c) => (c === what ? null : c)), 2000)
+  }
+
   const copy = async () => {
-    if (!texts) return
-    if (await copyText(texts[platform], area.current)) {
-      setCopied(platform)
-      setTimeout(() => setCopied((c) => (c === platform ? null : c)), 2000)
-    }
+    if (texts && await copyText(texts[platform], area.current)) flash(platform)
+  }
+
+  const copyTitle = async () => {
+    if (title !== null && await copyText(title, titleField.current)) flash('title')
   }
 
   const pickPlatform = (next: Platform) => {
@@ -324,7 +349,7 @@ export default function DeliveryPanel({ project, renderStatus, version, onMake, 
   const url = (key: ShapeKey) => `${api.outputUrl(project.id, key)}${key === MAIN_SHAPE ? '?' : '&'}v=${version}`
 
   const linkSays = !view ? '' : link.trim()
-    ? 'Deze link komt onder elke post op Facebook en WhatsApp.'
+    ? 'Deze link komt onder elke post op Facebook, YouTube en WhatsApp.'
     : view.linkFrom === 'dienst'
       ? 'Leeg gelaten: de pagina waar deze dienst vandaan kwam wordt gebruikt.'
       : view.linkFrom === 'station'
@@ -466,7 +491,9 @@ export default function DeliveryPanel({ project, renderStatus, version, onMake, 
                       <button key={p.id} role="tab" aria-selected={platform === p.id}
                               className={platform === p.id ? 'on' : ''} onClick={() => pickPlatform(p.id)}>
                         {p.label}
-                        {view?.own.includes(p.id) && <span className="own" title="Zelf aangepast"> ·</span>}
+                        {(view?.own.includes(p.id) || (p.id === 'youtube' && view?.own.includes('title'))) && (
+                          <span className="own" title="Zelf aangepast"> ·</span>
+                        )}
                       </button>
                     ))}
                   </div>
@@ -480,17 +507,42 @@ export default function DeliveryPanel({ project, renderStatus, version, onMake, 
                       <p className="meta">De tekst wordt geschreven. Dat duurt een paar tellen.</p>
                     </div>
                   ) : (
-                    <textarea
-                      ref={area}
-                      className="post-text"
-                      aria-label={`Tekst voor ${platform}`}
-                      value={texts[platform]}
-                      rows={11}
-                      onChange={(e) => {
-                        typed.current[platform] = true
-                        setTexts({ ...texts, [platform]: e.target.value })
-                      }}
-                    />
+                    <>
+                      {platform === 'youtube' && title !== null && (
+                        <div className="post-title">
+                          <div className="post-title-head">
+                            <label htmlFor="post-title">Titel</label>
+                            <span className={`meta${title.length > TITLE_MOST ? ' over' : ''}`}>
+                              {title.length} van {TITLE_MOST} tekens
+                            </span>
+                          </div>
+                          <div className="post-title-row">
+                            <input
+                              id="post-title"
+                              ref={titleField}
+                              value={title}
+                              onChange={(e) => {
+                                typed.current.title = true
+                                setTitle(e.target.value)
+                              }}
+                            />
+                            <button onClick={copyTitle}>{copied === 'title' ? 'Gekopieerd' : 'Kopieer titel'}</button>
+                          </div>
+                          <span className="label">Beschrijving</span>
+                        </div>
+                      )}
+                      <textarea
+                        ref={area}
+                        className="post-text"
+                        aria-label={platform === 'youtube' ? 'Beschrijving voor YouTube' : `Tekst voor ${platform}`}
+                        value={texts[platform]}
+                        rows={platform === 'youtube' ? 8 : 11}
+                        onChange={(e) => {
+                          typed.current[platform] = true
+                          setTexts({ ...texts, [platform]: e.target.value })
+                        }}
+                      />
+                    </>
                   )}
                   <div className="post-actions">
                     <button className="primary" onClick={copy} disabled={!texts || writing}>
@@ -508,8 +560,15 @@ export default function DeliveryPanel({ project, renderStatus, version, onMake, 
                   )}
 
                   <details className="post-lines">
-                    <summary>Vaste regels onder elke post</summary>
+                    <summary>Vaste regels bij elke post</summary>
                     <div className="fields wide-labels">
+                      <span className="label">Kop</span>
+                      <label className="check">
+                        <input type="checkbox" checked={delivery.share.heading} disabled={writing}
+                               onChange={(e) => heading(e.target.checked)} />
+                        <span>Begin met één woord in hoofdletters, zoals <strong>GENADE · </strong></span>
+                      </label>
+                      <p className="hint span">Op Instagram en Facebook. YouTube krijgt een titel van zichzelf.</p>
                       <span className="label">Aanspreekvorm</span>
                       <div className="seg address" role="group" aria-label="Aanspreekvorm">
                         {(['je', 'u'] as const).map((form) => (

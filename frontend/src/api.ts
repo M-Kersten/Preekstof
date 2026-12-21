@@ -194,6 +194,8 @@ export interface ShareSettings {
   hashtags: string[]
   /** Where the whole service can be watched; empty uses the page it came from. */
   link: string
+  /** Open the Instagram and Facebook text with one word in capitals: "GENADE · ...". */
+  heading: boolean
 }
 
 export interface Delivery {
@@ -232,13 +234,18 @@ export interface CoverState {
   job: RenderStatus | null
 }
 
-export type Platform = 'instagram' | 'facebook' | 'whatsapp'
+export type Platform = 'instagram' | 'facebook' | 'youtube' | 'whatsapp'
+
+/** What can be changed by hand: a text, or the title YouTube asks for. */
+export type PostPart = Platform | 'title'
 
 /** The texts to put under the clip, one per place, ready to paste. */
 export interface PostView {
   texts: Record<Platform, string>
-  /** Platforms whose text was changed by hand. */
-  own: Platform[]
+  /** The title for YouTube, which asks for one before anything else. */
+  title: string
+  /** The texts, and the title, that were changed by hand. */
+  own: PostPart[]
   /** The passage the clip names, checked against what was said. */
   bible: string
   by: 'model' | 'template'
@@ -626,7 +633,7 @@ export const api = {
   post: (id: string) => request<PostState>(`/projects/${id}/post`),
   /** Write the texts again; what was changed by hand in them goes. */
   rewritePost: (id: string) => request<PostState>(`/projects/${id}/post`, { method: 'POST' }),
-  editPost: (id: string, platform: Platform, text: string) =>
+  editPost: (id: string, platform: PostPart, text: string) =>
     request<PostState>(`/projects/${id}/post`, json('PUT', { platform, text })),
   share: () => request<ShareSettings>('/share'),
   saveShare: (share: ShareSettings) => request<ShareSettings>('/share', json('PUT', share)),

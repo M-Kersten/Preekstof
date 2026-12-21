@@ -1253,6 +1253,14 @@ a.button.small { padding: 0.22rem 0.55rem; font-size: var(--text-xs); font-weigh
 .platforms button.on { background: var(--purple); border-color: var(--purple); color: var(--white); }
 .platforms .own { color: var(--gold); font-weight: 800; }
 .post-text { min-height: 13rem; font-size: var(--text-md); }
+.post-title { display: flex; flex-direction: column; gap: 0.35rem; margin-bottom: 0.6rem; }
+.post-title-head { display: flex; justify-content: space-between; align-items: baseline; gap: 0.6rem; font-size: var(--text-md); }
+.post-title-head .meta { font-size: var(--text-sm); }
+.post-title-head .over { color: var(--danger); }
+.post-title-row { display: flex; gap: 0.5rem; }
+.post-title-row input { flex: 1; min-width: 0; font-size: var(--text-md); }
+.post-title .label { margin-top: 0.4rem; font-size: var(--text-md); }
+.post-lines .check { margin: 0; }
 .post-writing { border: 1px dashed var(--line); border-radius: var(--r-md); padding: 1.2rem 1rem; min-height: 13rem; }
 .post-actions { display: flex; gap: 0.5rem; flex-wrap: wrap; margin-top: 0.6rem; }
 .post-lines { margin-top: 0.9rem; border-top: 1px solid var(--line); padding-top: 0.7rem; }

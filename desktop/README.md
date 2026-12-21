@@ -46,8 +46,8 @@ touches it:
 - The window's own storage (what the interface remembers): `~/Preekstof/.venster`.
 
 After the first start and the first service, everything works offline apart from what
-needs the internet by its nature: finding moments with Claude (or nothing, with
-`LLM_PROVIDER=ollama`), fetching a recording from a link, and the check for a new version.
+needs the internet by its nature: finding moments with Claude (or nothing, with a model on
+this computer, once that is in), fetching a recording from a link, and the check for a new version.
 The smoke test below passes with the network cut off.
 
 ## Building

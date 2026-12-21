@@ -34,6 +34,7 @@ def test_it_says_which_version_it_belongs_to():
     ("waar de sleutel staat", "config.env"),
     ("kerkdienstgemist", "Kerkdienstgemist"),
     ("hugging face", "Hugging Face"),
+    ("waar een lokaal model vandaan komt", "ollama.com"),
 ])
 def test_it_answers_what_a_council_will_ask(subject, must_say):
     assert must_say in SAID, f"niets over {subject}"
@@ -72,7 +73,7 @@ def test_it_claims_no_telemetry_and_the_app_has_none():
     backend = Path(__file__).resolve().parent.parent / "backend"
     reaching_out = re.compile(r"urlopen|requests\.(get|post)|httpx\.")
     allowed = {"fetch.py", "kerkdienstgemist.py", "updates.py", "vision.py", "discovery.py",
-               "transcription.py", "fonts.py"}
+               "transcription.py", "fonts.py", "ollama.py"}
     for module in backend.glob("*.py"):
         if module.name in allowed:
             continue

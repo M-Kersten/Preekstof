@@ -80,12 +80,13 @@ the speaker that is already in the film. The workflow copies every file in, and
    packages, and a Python when there is none (winget on Windows, Homebrew on a Mac).
 4. The browser opens at http://localhost:8000. Close the black window to stop the app.
 
-The first time the app opens it walks through what it needs: a Claude API key, the name of
-the church, and the church's number on kerkdienstgemist.nl. The key is tried against the API
+The first time the app opens it walks through what it needs: who looks for the moments (Claude,
+with an API key, or a model on this computer), the name of the church, and the church's number
+on kerkdienstgemist.nl. The key is tried against the API
 before it is written down, so a mis-pasted one says so on the spot rather than twenty minutes
 into the first run, and it takes effect without a restart. Everything asked there stays
-editable afterwards. The key has a window of its own, **Instellingen → Sleutel van Claude**: it says
-whether there is one, takes a new one (tried the same way before it is kept) and can take it off
+editable afterwards. The choice and the key are in a window of their own, **Instellingen → Momenten zoeken**: it says
+whether there is a key, takes a new one (tried the same way before it is kept) and can take it off
 the computer again. The readiness check sends you there with a **Sleutel invullen** button when the
 key is what is missing, and both the check and a failed analysis name that window instead of
 config.env. The church details are under **Instellingen → Kerk en huisstijl**, and
@@ -119,8 +120,9 @@ without overwriting anything, and says so in the black window (`backend/places.p
 tests point `PREEKSTOF_DATA` at a temporary folder, so they never touch a real one.
 
 What goes where, in one page a church council can read, is `PRIVACY.md`; the short version
-sits in the app next to the cost estimate. `LLM_PROVIDER=ollama` in config.env keeps
-everything on the machine for a church that will not send transcript text anywhere.
+sits in the app next to the cost estimate. A church that will not send transcript text
+anywhere picks **Deze computer** under **Instellingen → Momenten zoeken**; see
+[A model on the church's own computer](#a-model-on-the-churchs-own-computer).
 
 The built web interface is committed in `frontend/dist`, so Node.js is not needed to run the app. Developers who change the frontend run `npm run build` in `frontend/` and commit the result.
 
@@ -822,15 +824,43 @@ if the moments get worse, at the old price in minutes.
 | Variable | Default | Notes |
 | --- | --- | --- |
 | `LLM_PROVIDER` | `anthropic` | `anthropic` uses the Claude API (set `ANTHROPIC_API_KEY`); `ollama` uses a local Ollama server, so the whole pipeline stays on your machine. |
-| `LLM_MODEL` | `claude-opus-5` / `llama3.1` | Model per provider. |
+| `LLM_MODEL` | `claude-opus-5` | Which Claude. A name without "claude" in it is taken for the local model, which is where it used to go. |
+| `OLLAMA_MODEL` | by machine | Which local model. The app writes it here when one is chosen in the window. |
 | `LLM_EFFORT` | `medium` | Claude effort level (`low` … `max`). With a single call this is most of the wait. |
 | `LLM_PASSAGE_MINUTES` | `40` | How much of the service goes into one call. Lower splits the sermon into more, smaller calls. |
-| `LLM_CONCURRENCY` | `3` | Passages analysed in parallel. Only matters for a sermon long enough to split. |
+| `LLM_CONCURRENCY` | `3` | Passages analysed in parallel. Only matters for a sermon long enough to split, and only for Claude: a local model gets one at a time. |
 | `LLM_MAX_TOKENS` | `16000` | Ceiling per answer, thinking included. An answer itself is a few hundred. |
-| `LLM_TIMEOUT` | `300` | Seconds to wait for one call. A whole sermon takes longer to read than four minutes did. |
-| `OLLAMA_URL` | `http://localhost:11434` | |
+| `LLM_TIMEOUT` | `300` | Seconds to wait for one call to Claude. A whole sermon takes longer to read than four minutes did. |
+| `OLLAMA_URL` | `http://localhost:11434` | Where Ollama is. Point it at a heavier computer in the building and nothing is installed here. |
 
 Only transcript text is sent to the model, never video or audio. Before you press **Beste momenten zoeken**, the interface says whether the service goes out in one piece or several, roughly how many tokens that is and what it costs at list price, converted from Anthropic's dollar list at `EUR_PER_USD` from `config.env`. For the hour-long service in `tests/service_text.py` that is one call, about 2,700 tokens and € 0,03 with Claude Opus 5. With `LLM_PROVIDER=ollama` it says the run is free and stays on the machine.
+
+### A model on the church's own computer
+
+**Instellingen → Momenten zoeken → Deze computer** sets it up, and so does the second step of the
+welcome. `backend/machine.py` looks at the computer first and says what it can do:
+
+| Computer | Verdict | Model |
+| --- | --- | --- |
+| Apple chip, 24 GB or more; NVIDIA card with 12 GB or more | good | `gemma4:12b` (7.7 GB) |
+| Apple chip, 16 GB; NVIDIA card with 8 GB | good | `gemma4:e4b` (6.6 GB) |
+| Anything else with 16 GB | slow, on the processor | `gemma4:e4b` |
+| Less memory than that, macOS before 14, Windows 10 before 22H2 | no; the window says why | |
+
+`backend/ollama.py` then does what is missing, behind one button: Ollama's own installer from
+ollama.com (on Windows its window opens and somebody clicks Install; on a Mac the app goes into
+Programma's; on Linux the window gives the command, because it takes root), the model with a
+progress bar, and one trial question with room for a whole sermon. Only when that is answered does
+the work go to the local model. Claude stays one click away, with the key still in place.
+
+Ollama reads 4,096 tokens on a computer with less than 24 GB of video memory unless it is told
+otherwise, and drops the rest silently. A sermon of forty minutes is about 18,500, so every question
+now says how much room it needs (`num_ctx`). Before that, a local model only ever saw a part of the
+sermon.
+
+Not measured: how good these models are at choosing moments from a Dutch sermon, and how long
+they take. The times in the window are an order of magnitude. `OLLAMA_MODEL` with
+`python -m tools.evaluate` compares models on the services in `evaluation/`.
 
 ### What a pilot measured
 

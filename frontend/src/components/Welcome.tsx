@@ -3,6 +3,8 @@ import { ApiError, serviceApi, setupApi, type SetupState, type StationService } 
 import { said } from '../serviceTimes'
 import { announceBrandChange, stationNumber } from '../church'
 import { CONTACT, keyRequest } from '../keyRequest'
+import LocalModel from './LocalModel'
+import ReaderChoice, { type Reader } from './ReaderChoice'
 
 interface Props {
   state: SetupState
@@ -14,7 +16,7 @@ type Step = 'why' | 'key' | 'church' | 'station' | 'ready'
 const ORDER: Step[] = ['why', 'key', 'church', 'station', 'ready']
 const LABEL: Record<Step, string> = {
   why: 'Wat dit is',
-  key: 'Sleutel',
+  key: 'Momenten zoeken',
   church: 'Jullie kerk',
   station: 'Kerkdienstgemist',
   ready: 'Klaar',
@@ -146,6 +148,8 @@ export default function Welcome({ state, onDone }: Props) {
   const [busy, setBusy] = useState(false)
   const [error, setError] = useState<string | null>(null)
 
+  const [reader, setReader] = useState<Reader>(
+    state.provider === 'ollama' || state.preparing ? 'ollama' : 'anthropic')
   const [key, setKey] = useState('')
   const [name, setName] = useState(state.churchName === 'Example Church' ? '' : state.churchName)
   const [times, setTimes] = useState('')
@@ -174,6 +178,8 @@ export default function Welcome({ state, onDone }: Props) {
   }
 
   const saveKey = () => attempt(() => setupApi.saveKey(key.trim()), 'church')
+  /** The key that is there already. Coming from a model on this computer, that means changing over. */
+  const keepKey = () => (now.provider === 'ollama' ? attempt(setupApi.backToClaude, 'church') : go('church'))
   const saveChurch = () => attempt(() => setupApi.saveChurch({
     churchName: name.trim(),
     serviceTimes: times.split(',').map((t) => t.trim()).filter(Boolean),
@@ -231,7 +237,8 @@ export default function Welcome({ state, onDone }: Props) {
               </p>
               <p className="aside">
                 De opname blijft op deze computer staan. Alleen de uitgeschreven tekst gaat naar
-                Claude, om de goede stukken te vinden.
+                Claude, om de goede stukken te vinden. Is deze computer er zwaar genoeg voor, dan kan
+                dat ook hier.
               </p>
               <div className="acts">
                 <button className="primary" onClick={() => go('key')}>Aan de slag</button>
@@ -242,47 +249,63 @@ export default function Welcome({ state, onDone }: Props) {
 
           {step === 'key' && (
             <>
-              <h1>Eerst een sleutel van Claude</h1>
+              <h1>Wie zoekt de momenten?</h1>
               <p className="lead">
-                Claude leest de preek door en zoekt de stukken die op zichzelf staan. Daar heb je
-                een eigen sleutel voor nodig. Reken op drie cent per dienst. Uitschrijven en knippen
-                gebeurt hier op de computer en kost niets.
+                Iemand leest de preek door en zoekt de stukken die op zichzelf staan. Uitschrijven en
+                knippen gebeurt altijd op deze computer en kost niets.
               </p>
-              <label htmlFor="key">Plak je sleutel hier</label>
-              <input
-                id="key"
-                type="password"
-                value={key}
-                autoComplete="off"
-                spellCheck={false}
-                placeholder="sk-ant-..."
-                onChange={(e) => setKey(e.target.value)}
-                onKeyDown={(e) => e.key === 'Enter' && key.trim() && saveKey()}
-              />
-              <p className="hint">
-                Heb je er nog geen? Maak een account op{' '}
-                <a href="https://console.anthropic.com/" target="_blank" rel="noreferrer">console.anthropic.com</a>,
-                zet er wat tegoed op en klik daarna op API keys.
-              </p>
-              <div className="ask-key">
-                <p>
-                  <strong>Liever geen account en geen tegoed?</strong> Vraag een sleutel aan. Preekstof heeft een
-                  potje voor kerken die het willen proberen, met een maandlimiet per kerk. De sleutel krijg je per
-                  mail, en die plak je hierboven.
-                </p>
-                <a className="button" href={keyRequest(now.version)} target="_blank" rel="noreferrer">
-                  Vraag een sleutel aan
-                </a>
-                <p className="hint">Opent je mailprogramma niet? Mail dan naar {CONTACT}.</p>
-              </div>
-              {now.hasKey && !error && <p className="good">Er staat al een sleutel klaar die het doet.</p>}
-              <div className="acts">
-                <button className="primary" disabled={busy || !key.trim()} onClick={saveKey}>
-                  {busy ? 'Even proberen…' : 'Uitproberen en bewaren'}
-                </button>
-                {now.hasKey && <button onClick={() => go('church')}>Die houden</button>}
-                <button className="quiet" onClick={() => go('church')}>Doe ik later</button>
-              </div>
+              <ReaderChoice picked={reader} onPick={setReader} />
+              {reader === 'ollama' ? (
+                <>
+                  <LocalModel onChange={setNow} />
+                  <div className="acts">
+                    <button className={now.provider === 'ollama' || now.preparing ? 'primary' : ''}
+                            onClick={() => go('church')}>
+                      {now.provider === 'ollama' || now.preparing ? 'Verder' : 'Doe ik later'}
+                    </button>
+                  </div>
+                </>
+              ) : (
+                <>
+                  <label htmlFor="key">Plak je sleutel van Claude hier</label>
+                  <div className="beside">
+                    <input
+                      id="key"
+                      type="password"
+                      value={key}
+                      autoComplete="off"
+                      spellCheck={false}
+                      placeholder="sk-ant-..."
+                      onChange={(e) => setKey(e.target.value)}
+                      onKeyDown={(e) => e.key === 'Enter' && key.trim() && saveKey()}
+                    />
+                    <button className="primary" disabled={busy || !key.trim()} onClick={saveKey}>
+                      {busy ? 'Even proberen…' : 'Uitproberen'}
+                    </button>
+                  </div>
+                  <p className="hint">
+                    Heb je er nog geen? Maak een account op{' '}
+                    <a href="https://console.anthropic.com/" target="_blank" rel="noreferrer">console.anthropic.com</a>,
+                    zet er wat tegoed op en klik daarna op API keys.
+                  </p>
+                  <div className="ask-key">
+                    <p>
+                      <strong>Liever geen account?</strong> Preekstof heeft een potje voor kerken die het willen
+                      proberen, met een maandlimiet per kerk. De sleutel krijg je per mail.
+                    </p>
+                    <a className="button" href={keyRequest(now.version)} target="_blank" rel="noreferrer">
+                      Vraag een sleutel aan
+                    </a>
+                    <p className="hint">Opent je mailprogramma niet? Mail dan naar {CONTACT}.</p>
+                  </div>
+                  {now.claudeKey && !error && <p className="good">Er staat al een sleutel klaar die het doet.</p>}
+                  <div className="acts">
+                    {now.claudeKey
+                      ? <button className="primary" disabled={busy} onClick={keepKey}>Die houden</button>
+                      : <button onClick={() => go('church')}>Doe ik later</button>}
+                  </div>
+                </>
+              )}
             </>
           )}
 

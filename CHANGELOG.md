@@ -3,6 +3,24 @@
 Per versie, in gewone taal. Welke versie jij draait staat onderin het paneel dat opengaat
 als je in de balk op **Alles gereed** klikt.
 
+## Nog niet uitgebracht
+
+**Momenten zoeken op deze computer.** Onder Instellingen staat **Momenten zoeken**, waar eerst
+Sleutel van Claude stond. Je kiest er wie de preek doorleest: Claude, of een model op je eigen
+computer. Bij dat laatste zegt de app eerst of de computer er zwaar genoeg voor is. Daarna haalt
+één knop op wat nog ontbreekt, met een balk erbij, en probeert het model één keer uit. Pas als het
+antwoord geeft, neemt het over. Terug naar Claude kan met één klik en je sleutel blijft staan.
+Dezelfde keuze staat in het welkom. Voorheen moest je hiervoor zelf Ollama installeren en
+config.env aanpassen.
+
+**Een lokaal model leest nu de hele preek.** Wie al met Ollama werkte, kreeg momenten uit een klein
+deel van de preek. Ollama leest op de meeste computers standaard een korte tekst en laat de rest
+zonder melding weg. De app vraagt nu om genoeg ruimte. Ook zegt hij het als het model ontbreekt of
+als er te weinig geheugen vrij is, en Stoppen werkt meteen.
+
+**Clips van deze dienst.** De gemaakte clips staan in een lijst met een beeld uit de clip ervoor.
+Klikken kan overal op de regel, hier en in de andere lijsten in de app.
+
 ## 0.20.0 — pilot
 
 **Dienst en Clip.** De twee plekken in de balk heten nu **Dienst** en **Clip**, met een pijltje

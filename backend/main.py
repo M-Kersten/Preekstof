@@ -27,7 +27,7 @@ from . import certificates
 # for Safari (certificates.py).
 certificates.make_sure()
 
-from . import brands, clips, cover, diagnose, discovery, fetch, fonts, formats, health, hooks, house, lifecycle, look, journal, kerkdienstgemist, music, outro, polish, posts, renderer, room, selftest, settings, setup, speed, storage, structure, tracking, transcription, updates, version, wordlearn
+from . import brands, clips, cover, diagnose, discovery, fetch, fonts, formats, health, hooks, house, lifecycle, look, journal, kerkdienstgemist, music, ollama, outro, polish, posts, renderer, room, selftest, settings, setup, speed, storage, structure, tracking, transcription, updates, version, wordlearn
 from .jobs import Cancelled, Estimator, Job, JobManager
 from .models import (DATA_DIR, OWN_TEMPLATES, ROOT, SERVICES_DIR, TEMPLATES_DIR, ChurchInfo, ClipCandidate, ClipOrigin, CropWindow, Enhance, Hook, MusicSettings, ProcessedClip, Project, ShareSettings, Watermark,
                      ProjectDetail, Service, ServiceDetail, Style, TimeRange, Track, Transcript, load_church_info, load_project,
@@ -738,7 +738,8 @@ def setup_answer() -> dict:
     Every setup call answers with both. Reopening the welcome used to answer without the
     list, and the welcome, which starts by reading it, fell over into an empty page.
     """
-    return {**setup.state().model_dump(), "missing": setup.what_is_missing()}
+    return {**setup.state().model_dump(), "missing": setup.what_is_missing(),
+            "preparing": jobs.is_running(LOCAL)}
 
 
 @app.get("/setup")
@@ -765,12 +766,67 @@ def save_key(key: str = Body(embed=True)):
             os.environ["ANTHROPIC_API_KEY"] = was
         raise HTTPException(400, str(exc)) from exc
     setup.remember_key(key)
+    # Somebody who puts in a key wants Claude to do the reading, also when a model was on its way.
+    jobs.cancel(LOCAL)
+    if discovery.local():
+        setup.read_with("anthropic")
     return {"ok": True, "model": model, **setup_answer()}
 
 
 @app.delete("/setup/key")
 def drop_key():
     setup.forget_key()
+    return setup_answer()
+
+
+# A model on this computer instead of Claude. One job does everything that is still missing,
+# and only when the model has answered once does it get the work (ollama.py).
+LOCAL = "lokaal"
+
+
+@app.get("/local")
+def read_local():
+    """Is this computer up to it, what is here already, and how far is the rest."""
+    job = jobs.get(LOCAL)
+    return {**ollama.state(discovery.local_model()), "using": discovery.local(),
+            "job": job.to_dict() if job.status != "idle" else None}
+
+
+@app.post("/local")
+def start_local():
+    if jobs.is_running(LOCAL):
+        return jobs.get(LOCAL).to_dict()
+    model = discovery.local_model()
+    judged = ollama.verdict(model)
+    if judged.level == "no":
+        raise HTTPException(400, judged.says)
+
+    def work(job: Job) -> None:
+        def told(share: float, message: str) -> None:
+            job.advance(share)
+            job.message = message
+
+        ollama.prepare(model, told, job.check, job.start_phase)
+        job.check()
+        setup.read_with("ollama", model)
+
+    return jobs.start(LOCAL, work).to_dict()
+
+
+@app.delete("/local")
+def stop_local():
+    """Stop fetching. What is in already stays, so going on later starts from there."""
+    jobs.cancel(LOCAL)
+    return jobs.get(LOCAL).to_dict()
+
+
+@app.put("/setup/reader")
+def choose_reader(provider: str = Body(embed=True)):
+    """Back to Claude. The other way round goes through /local, which tries the model first."""
+    if provider != "anthropic":
+        raise HTTPException(400, "Een model op deze computer wordt eerst klaargezet en uitgeprobeerd.")
+    jobs.cancel(LOCAL)
+    setup.read_with(provider)
     return setup_answer()
 
 

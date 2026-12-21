@@ -65,7 +65,7 @@ export default function ShareTab({ share, onChange }: Props) {
             <span>Begin met één woord in hoofdletters, zoals <strong>GENADE · </strong></span>
           </label>
           <p className="hint span">
-            Op Instagram en Facebook. Het woord kiest Claude bij elke clip. YouTube krijgt een titel van zichzelf.
+            Op Instagram en Facebook. Het woord wordt bij elke clip apart gekozen. YouTube krijgt een titel van zichzelf.
           </p>
 
           <label htmlFor="share-tags">Vaste hashtags</label>

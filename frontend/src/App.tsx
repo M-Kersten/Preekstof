@@ -1,10 +1,11 @@
 import { useEffect, useState } from 'react'
 import { setupApi, type SetupState } from './api'
+import { announceHealthChange } from './health'
 import { heldForNow, holdForNow } from './remember'
 import { useChurch } from './church'
 import BrandPanel, { type BrandTab } from './components/BrandPanel'
 import ClipEditor from './components/ClipEditor'
-import KeyPanel from './components/KeyPanel'
+import ReaderPanel from './components/ReaderPanel'
 import Mishap from './components/Mishap'
 import Outdated from './components/Outdated'
 import ServiceView from './components/ServiceView'
@@ -44,7 +45,7 @@ export default function App() {
   const [tidying, setTidying] = useState(false)
   const [proving, setProving] = useState(false)
   const [branding, setBranding] = useState(false)
-  const [keying, setKeying] = useState(false)
+  const [choosing, setChoosing] = useState(false)
   const [brandTab, setBrandTab] = useState<BrandTab>('church')
   const [setup, setSetup] = useState<SetupState | null>(null)
   const church = useChurch()
@@ -57,8 +58,8 @@ export default function App() {
       .read()
       .then(setSetup)
       // A backend that cannot answer is not a reason to trap anyone on a welcome screen.
-      .catch(() => setSetup({ done: true, version: '', provider: '', hasKey: true, churchName: '',
-                              station: '', skippedStation: false, missing: [] }))
+      .catch(() => setSetup({ done: true, version: '', provider: '', hasKey: true, claudeKey: true, preparing: false,
+                              churchName: '', station: '', skippedStation: false, missing: [] }))
   }, [])
 
   // Other parts of the page can send you here, on the tab that holds what they meant.
@@ -87,8 +88,22 @@ export default function App() {
     switchMode('service')
   }
 
+  // A model for this computer takes a while to come in, and it takes over by itself. The
+  // window it was started from is long closed by then, so the page keeps an eye on it.
+  const preparing = setup?.preparing ?? false
+  useEffect(() => {
+    if (!preparing) return
+    const handle = setInterval(() => {
+      setupApi.read().then((now) => {
+        setSetup(now)
+        if (!now.preparing) announceHealthChange()
+      }).catch(() => undefined)
+    }, 3000)
+    return () => clearInterval(handle)
+  }, [preparing])
+
   if (!setup) return null
-  const needsKey = setup.provider !== 'ollama' && !setup.hasKey
+  const needsKey = !setup.hasKey && !setup.preparing
   if (!setup.done) {
     return (
       <>
@@ -146,7 +161,7 @@ export default function App() {
           </button>
         </nav>
 
-        <SystemCheck onProve={() => setProving(true)} onKey={needsKey ? () => setKeying(true) : undefined} />
+        <SystemCheck onProve={() => setProving(true)} onReader={() => setChoosing(true)} needsKey={needsKey} />
 
         {/* Things that open on top of your work and close again, folded into one menu:
             none of them is what you came to do on a Sunday. */}
@@ -155,8 +170,8 @@ export default function App() {
             setBrandTab('church')
             setBranding(true)
           }}
-          onKey={setup.provider === 'ollama' ? undefined : () => setKeying(true)}
-          hasKey={setup.hasKey}
+          onReader={() => setChoosing(true)}
+          reader={setup}
           onTidy={() => setTidying(true)}
           onAgain={() => setupApi.reopen().then(setSetup).catch(() => undefined)}
         />
@@ -170,7 +185,7 @@ export default function App() {
         </Mishap>
       </main>
       {branding && <BrandPanel tab={brandTab} onClose={() => setBranding(false)} />}
-      {keying && <KeyPanel state={setup} onChange={setSetup} onClose={() => setKeying(false)} />}
+      {choosing && <ReaderPanel state={setup} onChange={setSetup} onClose={() => setChoosing(false)} />}
       {tidying && <StoragePanel onClose={() => setTidying(false)} />}
       {proving && <ProofPanel onClose={() => setProving(false)} />}
     </>

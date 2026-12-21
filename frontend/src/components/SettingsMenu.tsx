@@ -1,4 +1,5 @@
 import { useEffect, useRef, useState } from 'react'
+import type { SetupState } from '../api'
 
 interface Item {
   label: string
@@ -29,11 +30,11 @@ const TidyIcon = () => (
   </svg>
 )
 
-/** A key: what lets Claude read along. */
-const KeyIcon = () => (
+/** A glass over the text: who reads the sermon for the moments in it. */
+const ReaderIcon = () => (
   <svg width="16" height="16" viewBox="0 0 16 16" fill="none" aria-hidden="true">
-    <circle cx="5.2" cy="10.8" r="2.9" stroke="currentColor" strokeWidth="1.4" />
-    <path d="m7.3 8.7 5.9-5.9M11.2 4.8l1.6 1.6M9.6 6.4l1.3 1.3" stroke="currentColor" strokeWidth="1.4" strokeLinecap="round" />
+    <circle cx="7" cy="7" r="4.4" stroke="currentColor" strokeWidth="1.4" />
+    <path d="m10.3 10.3 3.2 3.2M5.2 6h3.6M5.2 8h2.4" stroke="currentColor" strokeWidth="1.4" strokeLinecap="round" />
   </svg>
 )
 
@@ -53,11 +54,17 @@ const Chevron = () => (
 
 interface Props {
   onBrand: () => void
-  /** Left out when the app talks to a model on this machine, which needs no key. */
-  onKey?: () => void
-  hasKey: boolean
+  onReader: () => void
+  /** Who looks for the moments now, and whether that can work. */
+  reader: SetupState
   onTidy: () => void
   onAgain: () => void
+}
+
+function readerSays(reader: SetupState): string {
+  if (reader.preparing) return 'Het model voor deze computer wordt klaargezet'
+  if (reader.provider === 'ollama') return 'Een model op deze computer doet het'
+  return reader.hasKey ? 'Claude doet het, met jullie sleutel' : 'Nog geen sleutel: nu zoekt niemand de momenten'
 }
 
 /**
@@ -67,7 +74,7 @@ interface Props {
  * the two workspaces you use every Sunday. They also pushed the bar onto a second row on a
  * laptop screen.
  */
-export default function SettingsMenu({ onBrand, onKey, hasKey, onTidy, onAgain }: Props) {
+export default function SettingsMenu({ onBrand, onReader, reader, onTidy, onAgain }: Props) {
   const [open, setOpen] = useState(false)
   const box = useRef<HTMLDivElement>(null)
   const button = useRef<HTMLButtonElement>(null)
@@ -96,13 +103,13 @@ export default function SettingsMenu({ onBrand, onKey, hasKey, onTidy, onAgain }
   // the right place. "Merk" was a word from marketing; a church says huisstijl.
   const items: Item[] = [
     { label: 'Kerk en huisstijl', says: 'Gegevens, ondertitels, eindscherm, woorden en delen', icon: <BrandIcon />, onPick: onBrand },
-    ...(onKey ? [{
-      label: 'Sleutel van Claude',
-      says: hasKey ? 'Staat erin. Hier zet je een nieuwe.' : 'Nog niet ingevuld: zonder zoekt niemand de momenten',
-      icon: <KeyIcon />,
-      onPick: onKey,
-      wants: !hasKey,
-    }] : []),
+    {
+      label: 'Momenten zoeken',
+      says: readerSays(reader),
+      icon: <ReaderIcon />,
+      onPick: onReader,
+      wants: !reader.hasKey && !reader.preparing,
+    },
     { label: 'Ruimte vrijmaken', says: 'Oude opnames van de schijf halen', icon: <TidyIcon />, onPick: onTidy },
     { label: 'Eerste stappen opnieuw', says: 'Het welkom nog eens, met wat je al invulde erin', icon: <AgainIcon />, onPick: onAgain },
   ]

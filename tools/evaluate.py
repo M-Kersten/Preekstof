@@ -223,7 +223,7 @@ def main() -> int:
         args.save.write_text(json.dumps({
             "when": time.strftime("%Y-%m-%d %H:%M"),
             "provider": discovery.LLM_PROVIDER,
-            "model": discovery.LLM_MODEL or "",
+            "model": discovery.model_in_use(),
             "services": [s.as_dict() for s in scores],
         }, indent=2, ensure_ascii=False) + "\n", encoding="utf-8")
         print(f"\nopgeslagen als {args.save}")

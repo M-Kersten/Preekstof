@@ -2,14 +2,13 @@
 
 import os
 import shutil
-import socket
 import subprocess
 import uuid
 from pathlib import Path
 
 from pydantic import BaseModel
 
-from . import discovery, mac, speed, storage, transcription, version, vision
+from . import discovery, mac, ollama, speed, storage, transcription, version, vision
 from .models import DATA_DIR, OWN_TEMPLATES, PROJECTS_DIR, ROOT, SERVICES_DIR
 from .transcription import MODEL_SIZE
 
@@ -84,19 +83,26 @@ def _tracking() -> Check:
 
 
 def _llm() -> Check:
-    if discovery.LLM_PROVIDER == "ollama":
-        host = discovery.OLLAMA_URL.split("//")[-1]
-        name, _, port = host.partition(":")
-        try:
-            with socket.create_connection((name, int(port or 11434)), timeout=1):
-                return Check(name="Momenten zoeken", ok=True, detail=f"lokaal via Ollama ({discovery.LLM_MODEL or 'llama3.1'})")
-        except OSError:
-            return Check(name="Momenten zoeken", ok=False,
-                         detail=f"Ollama antwoordt niet op {discovery.OLLAMA_URL}. Start Ollama, of zet LLM_PROVIDER weer op anthropic.")
+    name = "Momenten zoeken"
+    if discovery.local():
+        model = discovery.local_model()
+        there = ollama.tags()
+        where = ollama.elsewhere() or "deze computer"
+        if there is None and ollama.elsewhere():
+            return Check(name=name, ok=False, detail=f"Ollama antwoordt niet op {ollama.URL}. Zet het aan op die computer.")
+        if there is None and ollama.installed() is None:
+            return Check(name=name, ok=False, detail="Ollama staat niet op deze computer. Zet het erop onder "
+                                                     "Instellingen, bij Momenten zoeken, of kies daar Claude.")
+        if there is None:  # it is started by itself when there is something to read
+            return Check(name=name, ok=True, detail=f"{model} op deze computer. Ollama gaat aan zodra je zoekt.")
+        if not ollama.has(model, there):
+            return Check(name=name, ok=False, detail=f"Het model {model} staat niet op {where}. Haal het op "
+                                                     "onder Instellingen, bij Momenten zoeken.")
+        return Check(name=name, ok=True, detail=f"{model} op {where}, klaar voor gebruik")
     if os.environ.get("ANTHROPIC_API_KEY") or os.environ.get("ANTHROPIC_AUTH_TOKEN"):
-        return Check(name="Momenten zoeken", ok=True, detail=f"Claude ({discovery.LLM_MODEL or 'claude-opus-5'})")
-    return Check(name="Momenten zoeken", ok=False,
-                 detail="Er is nog geen sleutel van Claude. Vul hem in onder Instellingen, bij Sleutel van Claude.")
+        return Check(name=name, ok=True, detail=f"Claude ({discovery.claude_model()})")
+    return Check(name=name, ok=False,
+                 detail="Er is nog geen sleutel van Claude. Vul hem in onder Instellingen, bij Momenten zoeken.")
 
 
 def _disk() -> Check:

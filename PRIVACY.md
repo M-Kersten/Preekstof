@@ -45,6 +45,11 @@ ook doet. Het beeldje bij elke dienst komt van dezelfde plek.
 **Naar Hugging Face.** Eenmalig, bij het eerste gebruik: het spraakmodel en het model dat
 personen herkent. Alleen downloaden, er gaat niets heen.
 
+**Naar Ollama (ollama.com).** Alleen als jullie de momenten op de eigen computer laten zoeken.
+De app haalt daar dan op jullie verzoek het programma Ollama en een taalmodel op. Alleen
+downloaden, er gaat niets van een dienst heen. De bestanden zelf staan bij GitHub en bij Ollama.
+Ollama is een programma van een ander bedrijf en kijkt zelf ook of er een nieuwere versie is.
+
 **Naar de maker van deze app.** Niets. Geen gebruikscijfers, geen foutmeldingen, geen
 versiecontrole met een kenmerk erin. Als er iets misgaat, maakt de app een bestand dat jullie
 zelf kunnen lezen en zelf kunnen mailen. Zie *Als er iets misgaat* hieronder.
@@ -69,14 +74,17 @@ Wil je die aanvragen per fragment niet, zet dan `POLISH_CLIPS=0`, `HOOK_CLIPS=0`
 De ondertitels blijven zoals ze verstaan zijn, een hook kies je zelf of laat je weg, en de tekst
 onder de post maakt de app zelf uit de titel van het fragment.
 
-**Wil de kerk dit helemaal niet, dan hoeft het niet.** Zet in `config.env`:
+**Wil de kerk dit helemaal niet, dan hoeft het niet.** Kies bij het welkom, of later onder
+**Instellingen → Momenten zoeken**, voor **Deze computer**. De app zegt eerst of de computer er
+zwaar genoeg voor is, haalt daarna op wat er nog ontbreekt en probeert het model één keer uit.
+In `config.env` staat vanaf dan:
 
     LLM_PROVIDER=ollama
 
-Dan draait het zoeken naar momenten op een model op jullie eigen computer en gaat er geen
-letter de deur uit. Uitschrijven en knippen gebeurde al op de computer zelf. De app werkt dan
-volledig binnen het gebouw. Het kost wel een computer die zwaar genoeg is, en de gevonden
-momenten zijn minder goed dan met Claude.
+Het zoeken naar momenten draait dan op een model op jullie eigen computer en er gaat geen
+letter van de preek de deur uit. Uitschrijven en knippen gebeurde al op de computer zelf. Het
+kost wel een computer die zwaar genoeg is, en de gevonden momenten zijn minder goed dan met
+Claude. Terug naar Claude kan in hetzelfde venster.
 
 ## Hoe lang blijft het staan
 

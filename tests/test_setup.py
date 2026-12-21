@@ -239,7 +239,7 @@ def test_every_answer_says_what_is_still_open(client, key_works):
 def test_without_a_key_the_check_says_where_to_put_one(client):
     said = {c["name"]: c for c in client.get("/health").json()["checks"]}["Momenten zoeken"]
     assert not said["ok"]
-    assert "Sleutel van Claude" in said["detail"] and "config.env" not in said["detail"]
+    assert "Momenten zoeken" in said["detail"] and "config.env" not in said["detail"]
 
 
 def test_a_damaged_setup_file_shows_the_welcome_rather_than_falling_over(client):

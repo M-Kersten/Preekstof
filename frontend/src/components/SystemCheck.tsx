@@ -6,12 +6,14 @@ import UpdateRow from './UpdateRow'
 
 interface Props {
   onProve: () => void
-  /** Set when the one thing missing is a key, which can be filled in from here. */
-  onKey?: () => void
+  /** To the window where Claude or a model on this computer is chosen. */
+  onReader: () => void
+  /** The one thing missing is a key, which can be filled in there. */
+  needsKey: boolean
 }
 
 /** Shows whether the app has everything it needs. A red dot when something is not. */
-export default function SystemCheck({ onProve, onKey }: Props) {
+export default function SystemCheck({ onProve, onReader, needsKey }: Props) {
   const [report, setReport] = useState<Health | null>(null)
   const [update, setUpdate] = useState<UpdateState | null>(null)
   const [open, setOpen] = useState(false)
@@ -67,8 +69,10 @@ export default function SystemCheck({ onProve, onKey }: Props) {
               <strong>{c.name}</strong>
               <span>{c.detail}</span>
               {/* Saying where the key goes is half the help; the other half is the door. */}
-              {!c.ok && c.name === 'Momenten zoeken' && onKey && (
-                <button className="small" onClick={() => { setOpen(false); onKey() }}>Sleutel invullen</button>
+              {!c.ok && c.name === 'Momenten zoeken' && (
+                <button className="small" onClick={() => { setOpen(false); onReader() }}>
+                  {needsKey ? 'Sleutel invullen' : 'Instellen'}
+                </button>
               )}
             </li>
           ))}

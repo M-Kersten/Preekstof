@@ -11,21 +11,23 @@ import os
 import random
 import re
 import time
-import urllib.request
 from concurrent.futures import ThreadPoolExecutor
 from dataclasses import dataclass, field
 from pathlib import Path
 from typing import Callable
 
-from pydantic import BaseModel
+from pydantic import BaseModel, ValidationError
 
 from .jobs import Cancelled
-from . import settings, structure
+from . import machine, ollama, settings, structure
 from .models import ClipCandidate, Segment, TimeRange, Transcript, write_atomic
 from .structure import Block
 
-LLM_PROVIDER = settings.choice("LLM_PROVIDER", ("anthropic", "ollama"), "anthropic")
-LLM_MODEL = settings.text("LLM_MODEL") or None  # defaults per provider below
+# Who reads the sermon: Claude, or a model on this computer. Chosen in the app (setup.py), which
+# writes it to config.env and changes it here, so it counts from the next question on.
+PROVIDERS = ("anthropic", "ollama")
+LLM_PROVIDER = settings.choice("LLM_PROVIDER", PROVIDERS, "anthropic")
+LLM_MODEL = settings.text("LLM_MODEL") or None  # see claude_model and local_model
 # How long the model thinks before it answers. With one call left this is most of the wait.
 # The API takes these five words and nothing else, so a sixth never leaves the house.
 EFFORT_LEVELS = ("low", "medium", "high", "xhigh", "max")
@@ -34,7 +36,6 @@ LLM_CONCURRENCY = settings.whole("LLM_CONCURRENCY", 3, least=1)
 LLM_ATTEMPTS = settings.whole("LLM_ATTEMPTS", 3, least=1)  # tries per passage before giving up on it
 LLM_TIMEOUT = settings.number("LLM_TIMEOUT", 300, least=1)  # a sermon takes longer to read than four minutes
 LLM_MAX_TOKENS = settings.whole("LLM_MAX_TOKENS", 16000, least=1000)  # thinking included; an answer is a few hundred
-OLLAMA_URL = settings.text("OLLAMA_URL", "http://localhost:11434")
 
 # How much of the service goes into one call. This used to be four minutes, from a time
 # when a model could not hold more, and a ninety-minute service then became sixteen calls
@@ -53,6 +54,32 @@ SNAP_TOLERANCE = 4.0  # seconds: snap proposed boundaries to the nearest sentenc
 OVERLAP_DUPLICATE = 0.5  # fraction of the shorter candidate that overlaps -> same moment
 
 ProgressCallback = Callable[[float, str], None]
+
+
+def claude_model() -> str:
+    """Which Claude. A church that came back from a local model still has that name in LLM_MODEL."""
+    return LLM_MODEL if LLM_MODEL and "claude" in LLM_MODEL else "claude-opus-5"
+
+
+def local_model() -> str:
+    """Which model on this computer: the one somebody chose, or the one that suits the machine.
+
+    LLM_MODEL is how it was set before OLLAMA_MODEL existed, so it still counts, unless it
+    names a Claude.
+    """
+    if ollama.MODEL:
+        return ollama.MODEL
+    if LLM_MODEL and "claude" not in LLM_MODEL:
+        return LLM_MODEL
+    return machine.judge(machine.look()).model
+
+
+def local() -> bool:
+    return LLM_PROVIDER == "ollama"
+
+
+def model_in_use() -> str:
+    return local_model() if local() else claude_model()
 
 
 # --- LLM output schema --------------------------------------------------------
@@ -331,7 +358,7 @@ def window_file(cache_dir: Path, window: Window, request: str) -> Path:
     the sermon is about all miss the cache instead of handing back something that no
     longer matches.
     """
-    recipe = f"{request}\n{LLM_PROVIDER}\n{LLM_MODEL}\n{SYSTEM_PROMPT}"
+    recipe = f"{request}\n{LLM_PROVIDER}\n{local_model() if local() else LLM_MODEL}\n{SYSTEM_PROMPT}"
     digest = hashlib.sha1(recipe.encode("utf-8")).hexdigest()[:16]
     return cache_dir / f"{window.index:03d}-{digest}.json"
 
@@ -366,13 +393,15 @@ def ask(user: str, system: str, schema, effort: str = ""):
     the expensive one. Left out, the setting in config.env decides.
     """
     last: Exception | None = None
-    for attempt in range(LLM_ATTEMPTS):
+    # A second try on this computer can be another half hour, so there is no third.
+    tries = min(LLM_ATTEMPTS, 2) if local() else LLM_ATTEMPTS
+    for attempt in range(tries):
         try:
-            return _ollama(user, system, schema) if LLM_PROVIDER == "ollama" \
+            return _ollama(user, system, schema) if local() \
                 else _anthropic(user, system, schema, effort)
         except Retryable as exc:
             last = exc
-            if attempt < LLM_ATTEMPTS - 1:
+            if attempt < tries - 1:
                 # Wait a bit longer every time, with a little spread so parallel windows do not sync up.
                 time.sleep((2 ** attempt) * 3 + random.uniform(0, 1.5))
         except Exception:  # noqa: BLE001  a bad answer for one window should not stop the rest
@@ -381,13 +410,14 @@ def ask(user: str, system: str, schema, effort: str = ""):
 
 
 # The welcome and the settings menu both take a key now, so nobody is sent to Notepad for it.
-NO_KEY_MESSAGE = ("Er is nog geen sleutel van Claude. Vul hem in onder Instellingen, bij Sleutel van Claude. "
-                  "Wie liever een lokaal model gebruikt, zet LLM_PROVIDER=ollama in config.env.")
+NO_KEY_MESSAGE = ("Er is nog geen sleutel van Claude. Vul hem in onder Instellingen, bij Momenten zoeken. "
+                  "Daar kun je ook kiezen voor een model op deze computer.")
 
 
 def check_provider() -> None:
     """Fail early with a readable message instead of after the first window."""
-    if LLM_PROVIDER == "ollama":
+    if local():
+        ollama.awake_or_say_why(local_model())
         return
     try:
         import anthropic  # noqa: F401
@@ -406,7 +436,7 @@ def _anthropic(user: str, system: str = SYSTEM_PROMPT, schema=LlmAnalysis, effor
         response = _anthropic_request(client, user, system, schema, effort)
     except anthropic.AuthenticationError as exc:
         raise RuntimeError("De sleutel van Claude wordt niet geaccepteerd. Plak hem opnieuw onder Instellingen, "
-                           "bij Sleutel van Claude.") from exc
+                           "bij Momenten zoeken.") from exc
     except anthropic.RateLimitError as exc:
         # A 429 arrives for two different things. One lifts by itself in a minute; the other
         # is an empty account, and retrying that with growing pauses ends in a message about
@@ -435,7 +465,7 @@ def _anthropic(user: str, system: str = SYSTEM_PROMPT, schema=LlmAnalysis, effor
 
 def _anthropic_request(client, user: str, system: str, schema, effort: str = ""):
     return client.messages.parse(
-        model=LLM_MODEL or "claude-opus-5",
+        model=claude_model(),
         max_tokens=LLM_MAX_TOKENS,
         system=system,
         output_config={"effort": effort or LLM_EFFORT},
@@ -453,12 +483,9 @@ def try_key() -> str:
 
     Returns the model that answered. Raises with a readable Dutch reason when it does not.
     """
-    if LLM_PROVIDER == "ollama":
-        _ollama("Zeg alleen: ja", "Antwoord kort.", LlmAnalysis)
-        return LLM_MODEL or "llama3.1"
     import anthropic
 
-    model = LLM_MODEL or "claude-opus-5"
+    model = claude_model()
     client = anthropic.Anthropic(timeout=30, max_retries=0)
     try:
         client.messages.create(model=model, max_tokens=1,
@@ -484,19 +511,14 @@ def try_key() -> str:
 
 
 def _ollama(user: str, system: str = SYSTEM_PROMPT, schema=LlmAnalysis):
-    body = json.dumps({
-        "model": LLM_MODEL or "llama3.1",
-        "stream": False,
-        "format": schema.model_json_schema(),
-        "messages": [{"role": "system", "content": system}, {"role": "user", "content": user}],
-    }).encode("utf-8")
-    req = urllib.request.Request(f"{OLLAMA_URL}/api/chat", data=body, headers={"content-type": "application/json"})
     try:
-        with urllib.request.urlopen(req, timeout=LLM_TIMEOUT * 4) as res:
-            data = json.loads(res.read().decode("utf-8"))
-    except OSError as exc:
-        raise Retryable(f"Ollama antwoordde niet op {OLLAMA_URL}.") from exc
-    return schema.model_validate_json(data["message"]["content"])
+        said = ollama.chat(local_model(), system, user, schema.model_json_schema())
+    except ollama.Trouble as exc:
+        raise (Retryable if exc.again else RuntimeError)(str(exc)) from exc
+    try:
+        return schema.model_validate_json(said)
+    except ValidationError as exc:
+        raise Retryable("Het model op deze computer gaf een antwoord dat niet klopte.") from exc
 
 
 # --- post-processing -----------------------------------------------------------
@@ -684,8 +706,8 @@ def estimate(transcript: Transcript, duration: float | None = None, alone: bool 
     if len(passages) > 1:  # the round that reads a summary of every proposal and answers briefly
         input_tokens += proposals * 280 + 700
         output_tokens += proposals * 60
-    model = LLM_MODEL or ("llama3.1" if LLM_PROVIDER == "ollama" else "claude-opus-5")
-    if LLM_PROVIDER == "ollama":
+    model = model_in_use()
+    if local():
         cost = 0.0
     else:
         price_in, price_out = PRICES.get(model, PRICES["claude-opus-5"])
@@ -754,7 +776,8 @@ def discover(transcript: Transcript, on_progress: ProgressCallback | None = None
         request = window_request(window, context, wanted, alone)
         found = cached_window(cache_dir, window, request)
         if found is None:
-            found = analyze_window(window, context, wanted=wanted, alone=alone)
+            with ollama.stoppable(should_stop):
+                found = analyze_window(window, context, wanted=wanted, alone=alone)
             remember_window(cache_dir, window, found, request)
         out = []
         for c in found:
@@ -788,13 +811,15 @@ def discover(transcript: Transcript, on_progress: ProgressCallback | None = None
 
     def reading(done_so_far: int) -> str:
         if alone:
-            return "De preek wordt in een keer doorgelezen"
+            return ("De preek wordt op deze computer doorgelezen" if local()
+                    else "De preek wordt in een keer doorgelezen")
         extra = f" · {len(failures)} niet gelukt" if failures else ""
         return f"Tekst wordt doorgelezen · deel {min(done_so_far + 1, total)} van {total}{extra}"
 
     if on_progress:
         on_progress(0.0, reading(0))
-    with ThreadPoolExecutor(max_workers=max(1, LLM_CONCURRENCY)) as pool:
+    # One at a time on this computer: there is one model, and the rest would only be waiting.
+    with ThreadPoolExecutor(max_workers=1 if local() else max(1, LLM_CONCURRENCY)) as pool:
         for result in pool.map(guarded, windows):
             raw.extend(result)
             done += 1

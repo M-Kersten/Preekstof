@@ -114,8 +114,8 @@ const Privacy = () => (
     </p>
     <p>
       Let op wat er in zo&apos;n tekst kan staan. Noemt de voorganger tijdens de preek de naam
-      van iemand die ziek is, dan gaat die naam mee. Wil de kerk dat niet, dan houdt{' '}
-      <code>LLM_PROVIDER=ollama</code> in <code>config.env</code> alles binnen het gebouw.
+      van iemand die ziek is, dan gaat die naam mee. Wil de kerk dat niet, kies dan onder
+      Instellingen, bij Momenten zoeken, voor een model op deze computer. Dan blijft alles binnen het gebouw.
     </p>
     <p>
       <a href="/privacy" target="_blank" rel="noreferrer">De hele pagina, om aan de kerkenraad te geven ↗</a>

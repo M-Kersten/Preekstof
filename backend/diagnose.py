@@ -38,7 +38,7 @@ LOG_LINES = 400
 # and a list of what is secret does not.
 TELLING = ("LLM_PROVIDER", "LLM_MODEL", "LLM_EFFORT", "LLM_PASSAGE_MINUTES", "LLM_TIMEOUT",
            "LLM_MAX_TOKENS", "WHISPER_DEVICE", "WHISPER_MODEL", "WHISPER_COMPUTE",
-           "KEEP_WEEKS", "PORT", "HOST", "ALLOWED_ORIGINS", "OLLAMA_URL")
+           "KEEP_WEEKS", "PORT", "HOST", "ALLOWED_ORIGINS", "OLLAMA_URL", "OLLAMA_MODEL")
 
 
 def about_this_machine() -> dict:

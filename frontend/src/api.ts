@@ -345,11 +345,37 @@ export interface SetupState {
   done: boolean
   version: string
   provider: string
+  /** There is something to talk to; always so with a model on this computer. */
   hasKey: boolean
+  /** A key of Claude is on this computer, whoever does the reading now. */
+  claudeKey: boolean
+  /** A model for this computer is being fetched and will take over once it has answered. */
+  preparing: boolean
   churchName: string
   station: string
   skippedStation: boolean
   missing: ('key' | 'church' | 'station')[]
+}
+
+/** A model on this computer: can it, what is here already, and how far is the rest. */
+export interface LocalState {
+  level: 'good' | 'slow' | 'no'
+  /** What this computer can do, in a sentence. */
+  says: string
+  /** Ollama itself. "away" is one on another computer that does not answer. */
+  program: 'running' | 'stopped' | 'missing' | 'away'
+  model: string
+  modelGb: string
+  present: boolean
+  /** False on Linux, where installing takes root and is left to the owner. */
+  canInstall: boolean
+  command: string
+  link: string
+  /** Disk space for what is still missing; empty when nothing is. */
+  needs: string
+  free: string
+  using: boolean
+  job: RenderStatus | null
 }
 
 /** What one analysis run would send to the model, and what it costs. */
@@ -765,6 +791,11 @@ export const setupApi = {
   /** Tried against the API before it is written down, so a typo says so here. */
   saveKey: (key: string) => request<SetupState & { model: string }>('/setup/key', json('PUT', { key })),
   dropKey: () => request<SetupState>('/setup/key', { method: 'DELETE' }),
+  local: () => request<LocalState>('/local'),
+  /** Fetches whatever is missing, tries the model once, and then lets it do the reading. */
+  prepareLocal: () => request<RenderStatus>('/local', { method: 'POST' }),
+  stopLocal: () => request<RenderStatus>('/local', { method: 'DELETE' }),
+  backToClaude: () => request<SetupState>('/setup/reader', json('PUT', { provider: 'anthropic' })),
   saveChurch: (patch: {
     churchName?: string
     station?: string

@@ -222,7 +222,8 @@ def unpack(archive: Path, target: Path) -> None:
 
 
 def fetch(asset: Asset, target: Path, on_progress: Callable[[float, str], None] | None,
-          should_stop: Callable[[], None] | None) -> None:
+          should_stop: Callable[[], None] | None, what: str = "De nieuwe versie") -> None:
+    """Download `asset` to `target`, which only appears once all of it is in and correct."""
     part = target.with_suffix(target.suffix + ".part")
     digest = hashlib.sha256()
     got = 0
@@ -236,9 +237,9 @@ def fetch(asset: Asset, target: Path, on_progress: Callable[[float, str], None] 
             digest.update(chunk)
             got += len(chunk)
             if on_progress and total:
-                on_progress(0.9 * got / total, f"De nieuwe versie wordt opgehaald · "
+                on_progress(0.9 * got / total, f"{what} wordt opgehaald · "
                                                f"{got // 1_000_000} van {total // 1_000_000} MB")
-    if asset.size and got != asset.size:
+    if total and got != total:
         part.unlink(missing_ok=True)
         raise UpdateError("De download kwam maar half binnen. Probeer het opnieuw.")
     if asset.digest.startswith("sha256:") and digest.hexdigest() != asset.digest.split(":", 1)[1]:

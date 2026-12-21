@@ -11,6 +11,9 @@ question has been dealt with.
 Two things are deliberate. The key is written to config.env *and* put into the running
 process, so it works without restarting. And it is never read back out over the API: the
 interface is told whether there is one, never which.
+
+Who does the reading is asked here as well: Claude, or a model on this computer (ollama.py).
+That answer goes the same way as the key, so neither of them needs Notepad or a restart.
 """
 
 import os
@@ -19,7 +22,7 @@ from pathlib import Path
 
 from pydantic import BaseModel
 
-from . import brands, discovery
+from . import brands, discovery, ollama
 from . import places
 from .models import OWN_TEMPLATES, write_atomic
 
@@ -40,7 +43,8 @@ class SetupState(BaseModel):
     done: bool
     version: str
     provider: str
-    hasKey: bool
+    hasKey: bool  # there is something to talk to; always so with a model on this computer
+    claudeKey: bool  # a key of Claude is on this computer, whoever does the reading
     churchName: str
     station: str
     skippedStation: bool
@@ -63,8 +67,12 @@ def save(setup: Setup) -> Setup:
 
 def has_key() -> bool:
     """Is there something to talk to? Ollama runs on this machine and needs no key at all."""
-    if discovery.LLM_PROVIDER == "ollama":
+    if discovery.local():
         return True
+    return claude_key()
+
+
+def claude_key() -> bool:
     return bool(os.environ.get("ANTHROPIC_API_KEY") or os.environ.get("ANTHROPIC_AUTH_TOKEN"))
 
 
@@ -75,6 +83,7 @@ def state() -> SetupState:
     setup = load()
     return SetupState(
         done=setup.done, version=full(), provider=discovery.LLM_PROVIDER, hasKey=has_key(),
+        claudeKey=claude_key(),
         churchName=church.churchName.strip(), station=church.kerkdienstgemistStation.strip(),
         skippedStation=setup.skippedStation,
     )
@@ -105,40 +114,63 @@ def what_is_missing() -> list[str]:
 # Anthropic's keys start like this. Checked only to catch the obvious paste of the wrong
 # thing; the real answer comes from asking the API, which is what the welcome does next.
 KEY_SHAPE = re.compile(r"^sk-ant-[A-Za-z0-9_\-]{20,}$")
-KEY_LINE = re.compile(r"^\s*ANTHROPIC_API_KEY\s*=.*$", re.MULTILINE)
 
 
 def looks_like_a_key(key: str) -> bool:
     return bool(KEY_SHAPE.match(key.strip()))
 
 
-def remember_key(key: str) -> None:
-    """Write the key into config.env and into this process, so it works straight away.
+def remember_line(name: str, value: str) -> None:
+    """Put one setting in config.env and in this process, so it counts straight away.
 
     Everything else in config.env is left exactly as it was, comments and all: a church that
     has been tuning settings should not lose them to the welcome screen.
     """
-    key = key.strip()
-    if not key or "\n" in key or "\r" in key:
-        raise ValueError("Dat is geen sleutel.")
-    line = f"ANTHROPIC_API_KEY={key}"
+    line = f"{name}={value}"
     if CONFIG.is_file():
         text = CONFIG.read_text(encoding="utf-8")
-        updated = KEY_LINE.sub(line, text) if KEY_LINE.search(text) else \
-            text.rstrip("\n") + f"\n\n# Ingevuld via het welkomstscherm.\n{line}\n"
+        there = re.compile(rf"^[ \t]*{re.escape(name)}[ \t]*=.*$", re.MULTILINE)
+        updated = there.sub(lambda _: line, text) if there.search(text) else \
+            text.rstrip("\n") + f"\n\n# Ingevuld in de app.\n{line}\n"
     else:
         updated = f"# Preekstof settings.\n{line}\n"
     write_atomic(CONFIG, updated)
+    if value:
+        os.environ[name] = value
+    else:
+        os.environ.pop(name, None)
+
+
+def remember_key(key: str) -> None:
+    key = key.strip()
+    if not key or "\n" in key or "\r" in key:
+        raise ValueError("Dat is geen sleutel.")
     # The app reads this at the moment it calls the API, so it takes effect without a restart.
-    os.environ["ANTHROPIC_API_KEY"] = key
+    remember_line("ANTHROPIC_API_KEY", key)
 
 
 def forget_key() -> None:
     """Take the key back out of config.env and out of this process."""
     if CONFIG.is_file():
-        text = CONFIG.read_text(encoding="utf-8")
-        write_atomic(CONFIG, KEY_LINE.sub("ANTHROPIC_API_KEY=", text))
+        remember_line("ANTHROPIC_API_KEY", "")
     os.environ.pop("ANTHROPIC_API_KEY", None)
+
+
+# --- who does the reading ----------------------------------------------------------------
+
+def read_with(provider: str, model: str = "") -> None:
+    """Claude or a model on this computer, from the next question on.
+
+    The key stays where it is when a church goes local, and the model stays on the disk when
+    it goes back, so changing your mind costs a click.
+    """
+    if provider not in discovery.PROVIDERS:
+        raise ValueError("Kies Claude of een model op deze computer.")
+    if provider == "ollama" and model:
+        remember_line("OLLAMA_MODEL", model)
+        ollama.MODEL = model
+    remember_line("LLM_PROVIDER", provider)
+    discovery.LLM_PROVIDER = provider
 
 
 # --- the church ------------------------------------------------------------------------

@@ -553,7 +553,7 @@ export default function DeliveryPanel({ project, renderStatus, version, onMake, 
                   {view && !writing && (
                     <p className="hint">
                       {view.by === 'model'
-                        ? 'Geschreven door Claude, uit wat er in de clip gezegd wordt. Lees hem na voordat je hem plaatst.'
+                        ? 'Geschreven uit wat er in de clip gezegd wordt. Lees hem na voordat je hem plaatst.'
                         : view.note || 'Een eenvoudige tekst, uit de titel van de clip.'}
                       {view.bible && <> Genoemd in de clip: <strong>{view.bible}</strong>.</>}
                     </p>

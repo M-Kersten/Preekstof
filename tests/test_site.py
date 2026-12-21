@@ -156,4 +156,4 @@ def test_nothing_on_the_pages_comes_from_another_server():
 
 def test_only_the_release_branch_publishes():
     """Work on the site on another branch must not replace the page that is online."""
-    assert 'branches: ["claude/church-reel-maker-part-1-hq8331"]' in WORKFLOW
+    assert 'branches: ["develop"]' in WORKFLOW

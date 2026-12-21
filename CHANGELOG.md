@@ -3,6 +3,36 @@
 Per versie, in gewone taal. Welke versie jij draait staat onderin het paneel dat opengaat
 als je in de balk op **Alles gereed** klikt.
 
+## 0.19.0 — pilot
+
+**De preek aanwijzen staat standaard aan.** Een kerk haalde een dienst op bij Kerkdienstgemist
+en zag de hele dienst uitgeschreven worden, terwijl alleen de preek nodig was. Het vinkje stond
+uit en zat onder de lijst met diensten, voorbij de knoppen **Ophalen**. **Zelf de preek
+aanwijzen** staat nu aan en zit boven de lijst, onder de tabbladen voor de bron. De regel eronder
+zegt wat er gebeurt, aan of uit. Tijdens het ophalen blijft het vinkje te zien, dus je kunt het
+nog omzetten terwijl de opname binnenkomt.
+
+Een opname korter dan drie kwartier is waarschijnlijk alleen de preek. Die wordt meteen
+uitgeschreven. Wacht de app op jou, dan staat **Alleen de preek uitschrijven** bovenaan, en de
+knop noemt wat hij doet: **Preek uitschrijven**, **Hele opname uitschrijven** of **Uitschrijven**.
+
+**Een titel bij elke post.** Bij de teksten voor het delen schrijft Preekstof nu ook een titel
+voor YouTube, één korte zin, en één woord als kop. Instagram en Facebook beginnen met dat woord
+in hoofdletters en een punt erachter, zoals veel kerken hun posts openen: GENADE · en dan de
+tekst. Wie dat niet wil zet het uit onder **Vaste regels bij elke post**, of in **Merk instellen**
+bij **Delen**.
+
+Er is een tabblad **YouTube** bij gekomen. Daar staat de titel in een eigen veld met een teller
+en een eigen kopieerknop, met de beschrijving, de link en drie tags eronder. De titel pas je aan
+zoals de andere teksten. Teksten die al gemaakt waren krijgen de titel van de clip als titel
+voor YouTube.
+
+**Een rustiger einde.** De spreker gaat in een halve tel over in het eindscherm en de stem sterft
+mee weg. Eerst was dat een harde knip, soms midden in de galm. De laatste seconde loopt naar
+zwart, beeld en geluid samen. De muziek zakt gelijkmatig weg en valt niet meer pas in de laatste
+halve seconde stil. Zonder eindscherm krijgt de stem een heel korte fade, tegen een tik aan het
+eind.
+
 ## 0.18.0 — pilot
 
 **Een rustiger scherm.** Er stond veel tegelijk in beeld. De drie knoppen rechts in de balk

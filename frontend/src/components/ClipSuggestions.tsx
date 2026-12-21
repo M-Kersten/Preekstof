@@ -63,7 +63,7 @@ export default function ClipSuggestions({ service, playing, disabled, onPreview,
               className={`suggestion ${cand.selected ? 'chosen' : ''} ${playing === cand.id ? 'playing' : ''}`
                 + ` ${cand.shortlisted ? '' : 'aside'} ${own ? 'own' : ''} ${versions.length ? 'made' : ''}`}
             >
-              <header>
+              <header className="whole-row">
                 <span className="no">{String(index + 1).padStart(2, '0')}</span>
                 <div className="head-main">
                   <h3>{cand.title}</h3>
@@ -72,7 +72,7 @@ export default function ClipSuggestions({ service, playing, disabled, onPreview,
                   {own && <span className="badge">zelf geknipt</span>}
                 </div>
                 <button
-                  className={`pick ${cand.selected ? 'on' : ''}`}
+                  className={`pick stretch ${cand.selected ? 'on' : ''}`}
                   aria-pressed={cand.selected}
                   disabled={disabled}
                   onClick={() => update(cand.id, { selected: !cand.selected })}
@@ -91,7 +91,7 @@ export default function ClipSuggestions({ service, playing, disabled, onPreview,
               {cand.reason && <p className="why">{cand.reason}</p>}
 
               {versions.length > 0 && (
-                <div className="made-here">
+                <div className="made-here whole-row">
                   <span>
                     ✓ Clip gemaakt{versions.length > 1 ? `, ${versions.length} versies` : ''}
                     {cand.selected && (
@@ -103,7 +103,7 @@ export default function ClipSuggestions({ service, playing, disabled, onPreview,
                       </span>
                     )}
                   </span>
-                  <button className="small" onClick={() => onOpenClip(versions[0].projectId)}>
+                  <button className="small stretch" onClick={() => onOpenClip(versions[0].projectId)}>
                     {versions.length > 1 ? 'Nieuwste bewerken →' : 'Bewerken →'}
                   </button>
                 </div>

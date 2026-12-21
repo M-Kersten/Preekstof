@@ -77,13 +77,13 @@ export default function SystemCheck({ onProve, onKey }: Props) {
               has got this far has already been told something is not right. */}
           {/* Every row above says whether a file is where it should be. None of them says
               whether the work runs, and that is a different question with a worse answer. */}
-          <li className="syscheck-prove">
+          <li className="syscheck-prove whole-row">
             <span className="dot" />
             <div>
               <strong>Doe de proef</strong>
               <span className="meta">Tien seconden door de hele molen, zodat je het weet voordat het telt.</span>
             </div>
-            <button className="small" onClick={() => { setOpen(false); onProve() }}>Starten</button>
+            <button className="small stretch" onClick={() => { setOpen(false); onProve() }}>Starten</button>
           </li>
           {update && fresh && <UpdateRow state={update} onChange={setUpdate} />}
           <li className="syscheck-version">

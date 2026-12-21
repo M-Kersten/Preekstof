@@ -426,8 +426,8 @@ export default function DeliveryPanel({ project, renderStatus, version, onMake, 
                     {delivery.shapes.map((s) => {
                       const busy = making === s.key && rendering
                       return (
-                        <li key={s.key} className={`format${chosen === s.key ? ' on' : ''}`}>
-                          <button className="format-pick" aria-pressed={chosen === s.key} onClick={() => setChosen(s.key)}>
+                        <li key={s.key} className={`format whole-row${chosen === s.key ? ' on' : ''}`}>
+                          <button className="format-pick stretch" aria-pressed={chosen === s.key} onClick={() => setChosen(s.key)}>
                             <ShapeIcon width={s.width} height={s.height} />
                             <span className="what">
                               <strong>{s.name}<span className="ratio">{s.ratio}</span></strong>

@@ -179,11 +179,11 @@ export default function HookPanel({ hook, options, segments, duration, busy, onC
           {others.length > 0 && (
             <ul className="hook-options">
               {others.map((o) => (
-                <li key={`${o.start}-${o.end}`}>
+                <li key={`${o.start}-${o.end}`} className="whole-row">
                   <span className="hook-option-text">“{textOf(o, o.text)}”</span>
                   <span className="hook-meta">{seconds(o.end - o.start)} · {clock(o.start)}</span>
                   <button className="small bare" aria-label="Afspelen" title="Afspelen" onClick={() => onPlay(o.start, o.end)}>▶</button>
-                  <button className="small" onClick={() => onChange(o)}>Gebruiken</button>
+                  <button className="small stretch" onClick={() => onChange(o)}>Gebruiken</button>
                 </li>
               ))}
             </ul>

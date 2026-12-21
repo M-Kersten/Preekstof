@@ -172,7 +172,7 @@ export default function MusicPanel({ music, onChange }: Props) {
          f.library ? '' : `${String(f.sizeMb).replace('.', ',')} MB`].filter(Boolean).join(' · ')
     return (
       <li key={`${f.library ? 'lib' : 'own'}-${f.file}`}
-          className={`music-track${chosen ? ' on' : ''}${listening ? ' playing' : ''}`}>
+          className={`music-track whole-row${chosen ? ' on' : ''}${listening ? ' playing' : ''}`}>
         <button
           className="music-play"
           onClick={() => listen(f.file, f.url)}
@@ -181,7 +181,7 @@ export default function MusicPanel({ music, onChange }: Props) {
         >
           {listening ? <StopIcon /> : <PlayIcon />}
         </button>
-        <button className="music-pick" role="radio" aria-checked={chosen} onClick={() => choose(f.file)}>
+        <button className="music-pick stretch" role="radio" aria-checked={chosen} onClick={() => choose(f.file)}>
           <span className="music-name">{f.title}</span>
           <span className="meta">{facts}</span>
         </button>
@@ -212,9 +212,9 @@ export default function MusicPanel({ music, onChange }: Props) {
     >
       <ul className="music-list" role="radiogroup" aria-label="Muziek onder de clip">
         {(browsing || !current) && (
-          <li className={`music-track${on ? '' : ' on'}`}>
+          <li className={`music-track whole-row${on ? '' : ' on'}`}>
             <span className="music-play none" aria-hidden="true" />
-            <button className="music-pick" role="radio" aria-checked={!on} onClick={() => choose('')}>
+            <button className="music-pick stretch" role="radio" aria-checked={!on} onClick={() => choose('')}>
               <span className="music-name">Geen muziek</span>
               <span className="meta">Alleen de stem</span>
             </button>

@@ -111,7 +111,7 @@ export default function StationServices({ station, disabled, onPick, fetched = {
       ) : (
         <ul>
           {listing.services.map((s) => (
-            <li key={s.id}>
+            <li key={s.id} className="whole-row">
               <Still src={s.poster} length={minutes(s.duration)} />
               <div className="what">
                 <strong>{said(s.when)}</strong>
@@ -127,10 +127,10 @@ export default function StationServices({ station, disabled, onPick, fetched = {
               {fetched[s.url] && onOpen ? (
                 <span className="already">
                   <span className="meta">Al binnen</span>
-                  <button className="small" disabled={disabled} onClick={() => onOpen(fetched[s.url].id)}>Openen</button>
+                  <button className="small stretch" disabled={disabled} onClick={() => onOpen(fetched[s.url].id)}>Openen</button>
                 </span>
               ) : (
-                <button className="small" disabled={disabled} onClick={() => onPick(s.url)}>Ophalen</button>
+                <button className="small stretch" disabled={disabled} onClick={() => onPick(s.url)}>Ophalen</button>
               )}
             </li>
           ))}

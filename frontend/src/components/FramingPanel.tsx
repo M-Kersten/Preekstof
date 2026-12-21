@@ -168,7 +168,7 @@ export default function FramingPanel({
           </div>
         </div>
       </div>
-      <div className="fields" style={{ marginTop: '1rem' }}>
+      <div className="fields frame-fields">
         <label htmlFor="zoom">Zoom</label>
         <div className="inline">
           <input id="zoom" type="range" min={low} max={MAX_ZOOM} step={0.01} value={crop.zoom} onChange={(e) => setZoom(Number(e.target.value))} />

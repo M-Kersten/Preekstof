@@ -572,7 +572,9 @@ export default function ServiceView({ onOpenClip, onLooseClip }: Props) {
         <Earlier services={earlier} disabled={busy} onOpen={openEarlier} />
       )}
 
-      <Steps steps={STEPS} current={service && hasVideo ? STEP_FOR_STATUS[service.status] : 0} />
+      {/* Inside a service the track says how far this one is. On the start page it belongs
+          to the new service, so it stands with the choices for one further down. */}
+      {opened && <Steps steps={STEPS} current={hasVideo ? STEP_FOR_STATUS[service!.status] : 0} />}
 
       {offline && <div className="offline">Geen verbinding met de app. Staat het zwarte venster nog open? Het werk gaat daar gewoon door; zodra de verbinding terug is, zie je de voortgang weer.</div>}
       {error && (
@@ -585,6 +587,8 @@ export default function ServiceView({ onOpenClip, onLooseClip }: Props) {
       {showSource && uploading === null && earlier.length > 0 && (
         <h2 className="start-title">Of haal een nieuwe dienst binnen</h2>
       )}
+
+      {!opened && <Steps steps={STEPS} current={0} />}
 
       {showSource && uploading === null && (
         <div className="seg source-pick">
@@ -679,7 +683,7 @@ export default function ServiceView({ onOpenClip, onLooseClip }: Props) {
                       onError={fail}
                     />
                     {' · '}
-                    {formatTime(service.sourceInfo!.duration)} · {service.sourceInfo!.width}×{service.sourceInfo!.height}
+                    {Math.round(service.sourceInfo!.duration / 60)} min · {service.sourceInfo!.width}×{service.sourceInfo!.height}
                   </span>
                 )}
               </div>
@@ -711,7 +715,7 @@ export default function ServiceView({ onOpenClip, onLooseClip }: Props) {
             {/* A long download is time enough to change your mind about what follows it. */}
             {service.status === 'fetching' && pointChoice}
             {service.status === 'error' && (
-              <div className="error" style={{ marginTop: '0.8rem', marginBottom: 0 }}>
+              <div className="error in-card">
                 {service.error}
                 <Report trouble={service.error ?? ''} service={service.id} small />
               </div>
@@ -727,12 +731,7 @@ export default function ServiceView({ onOpenClip, onLooseClip }: Props) {
                   <span>{service.job?.message ?? STATUS_LABEL[service.status]}</span>
                   <span>
                     {progress ? `${progress}%` : ''}
-                    <button
-                      className="bare small"
-                      style={{ marginLeft: '0.6rem' }}
-                      disabled={stopping}
-                      onClick={stop}
-                    >
+                    <button className="bare small" disabled={stopping} onClick={stop}>
                       {stopping ? 'Stoppen…' : 'Stoppen'}
                     </button>
                   </span>
@@ -800,7 +799,7 @@ export default function ServiceView({ onOpenClip, onLooseClip }: Props) {
                   vooraf zelf al uit, zet dit dan aan: anders houdt de computer het begin en het
                   einde van de preek voor het welkom en de zegen, en laat die weg.
                 </Option>
-                <div className="acts" style={{ marginTop: '1rem' }}>
+                <div className="acts">
                   {!service.transcript && <button className="primary" onClick={() => run(serviceApi.transcribe)}>{writeOut}</button>}
                   {service.transcript && service.candidates.length === 0 && (
                     <button className="primary" onClick={() => run(serviceApi.analyze)}>Beste momenten zoeken</button>
@@ -863,7 +862,7 @@ export default function ServiceView({ onOpenClip, onLooseClip }: Props) {
                         stopAtCut(e.currentTarget)
                       }}
                     />
-                    <p className="meta" style={{ marginTop: '0.35rem' }}>
+                    <p className="meta player-says">
                       {nowPlaying
                         ? `${nowPlaying.title} speelt · stopt om ${formatTime(until ?? nowPlaying.end)}`
                         : 'Klik op een balkje hierboven, of op een zin in de tekst.'}
@@ -918,12 +917,7 @@ export default function ServiceView({ onOpenClip, onLooseClip }: Props) {
                     <span>{service.job?.message ?? 'Clips worden gemaakt'}</span>
                     <span>
                       {progress ? `${progress}%` : ''}
-                      <button
-                        className="bare small"
-                        style={{ marginLeft: '0.6rem' }}
-                        disabled={stopping}
-                        onClick={stop}
-                      >
+                      <button className="bare small" disabled={stopping} onClick={stop}>
                         {stopping ? 'Stoppen…' : 'Stoppen'}
                       </button>
                     </span>

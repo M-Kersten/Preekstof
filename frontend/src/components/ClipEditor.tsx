@@ -500,7 +500,7 @@ export default function ClipEditor({ projectId, onProjectChange, onToService }: 
           </span>
         ) : hasVideo ? (
           <>
-            <strong style={{ flex: 1 }}>{project?.title ?? 'Fragment'}</strong>
+            <strong className="drop-title">{project?.title ?? 'Fragment'}</strong>
             <span className="meta">{project?.origin ? 'Geknipt uit de dienst. ' : ''}Sleep hier een ander fragment om opnieuw te beginnen.</span>
           </>
         ) : (

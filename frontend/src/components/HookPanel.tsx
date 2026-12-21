@@ -189,7 +189,7 @@ export default function HookPanel({ hook, options, segments, duration, busy, onC
             </ul>
           )}
           <div className="hook-row">
-            <button className="small bare" disabled={busy} onClick={onSuggest}>
+            <button className="small" disabled={busy} onClick={onSuggest}>
               {busy ? 'Er wordt gezocht…' : options.length ? 'Andere zinnen laten voorstellen' : 'Laat voorstellen doen'}
             </button>
           </div>

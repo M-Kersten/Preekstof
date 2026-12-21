@@ -94,7 +94,7 @@ export default function SubtitleEditor({ segments, currentTime, onChange, onSeek
           ))}
         </div>
       )}
-      <p style={{ marginTop: '0.7rem' }}>
+      <p className="add-line">
         <button className="small" onClick={add}>Regel toevoegen</button>
       </p>
       {children}

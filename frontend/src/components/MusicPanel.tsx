@@ -266,11 +266,11 @@ export default function MusicPanel({ music, onChange }: Props) {
         </div>
       )}
       {gone && (
-        <div className="notice" style={{ marginTop: '0.7rem' }}>
+        <div className="notice in-card">
           Het nummer dat hier gekozen was, zit niet meer in de app. Zonder ander nummer wordt de clip zonder muziek gemaakt.
         </div>
       )}
-      {error && <div className="error" style={{ marginTop: '0.7rem', marginBottom: 0 }}>{error}</div>}
+      {error && <div className="error in-card">{error}</div>}
       {on ? (
         <div className="hint">
           <span className="says">Met ▶ hoor je hoe de muziek onder je clip begint.</span>

@@ -89,7 +89,7 @@ export default function StationServices({ station, disabled, onPick, fetched = {
   if (error) {
     return (
       <div className="station">
-        <div className="error" style={{ marginBottom: '0.6rem' }}>{error}</div>
+        <div className="error">{error}</div>
         <div className="row">
           <button className="small" onClick={() => openBrand('church')}>Nummer aanpassen</button>
           <a href="https://kerkdienstgemist.nl/" target="_blank" rel="noreferrer">Zoek je kerk ↗</a>

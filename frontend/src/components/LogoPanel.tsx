@@ -96,7 +96,7 @@ export default function LogoPanel({ watermark, onChange, own, onOwn }: Props) {
           </div>
         </div>
       )}
-      {error && <div className="error" style={{ marginTop: '0.7rem', marginBottom: 0 }}>{error}</div>}
+      {error && <div className="error in-card">{error}</div>}
       <p className="hint">
         {on
           ? 'Je ziet het logo meteen terug in de voorvertoning. Een png met transparante achtergrond werkt het mooist.'
